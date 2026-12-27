@@ -8,7 +8,7 @@
             "client_info": {
                 "mobilesdk_app_id": "",
                 "android_client_info": {
-                    "package_name": "com.artizhome.android.beta"
+                    "package_name": "com.artizhome.android.qa"
                 }
             },
             "oauth_client": [],

@@ -13,14 +13,7 @@
 # update plugins
 # bundle exec fastlane update_plugins
 
-BUILD_NUMBER_RC_START = 51
-BUILD_NUMBER_FINAL_START = 90
-
 FDROID_ABI_VERSION_CODES = { "armeabi-v7a" => 1, "arm64-v8a" => 2, "x86" => 3, "x86_64" => 4 }.freeze
-
-TYPE_ALPHA = "alpha"
-TYPE_RC = "rc"
-TYPE_FINAL = "final"
 
 BUNDLE_PATH = "app/build/outputs/bundle/gplayRelease/app-gplay-release.aab"
 
@@ -29,49 +22,6 @@ default_platform(:android)
 ENV['SUPPLY_UPLOAD_MAX_RETRIES']='10'
 
 platform :android do
-	# Usage: fastlane incrementVersion type:(major|minor|patch|rc|final)
-    # For major, minor, and patch: will increment that version number by 1 and set the smaller ones to 0
-    # For rc, final: will set build number to first rc/first final or increment it by 1
-    desc "Increment version code and version name"
-    lane :incrementVersion do |options|
-        versionInfo = getVersionInfo()
-        newVersionComponents = incrementVersionComponents(versionComponents: versionComponents, type: options[:type])
-
-        promptYesNo(text: "Version code: #{versionInfo["versionCode"]} -> #{versionCodeGenerated}\n" +
-                        "Version name: #{versionInfo["versionName"]} -> #{versionNameGenerated}"
-        )
-        writeVersions(versionCode: versionCodeGenerated, versionName: versionNameGenerated)
-    end
-    
-    desc "Run tests and build app"
-    lane :releasePhase1 do
-    	sh("rm -rf ../release/ && mkdir -p ../release")
-		gradle(task: 'clean')
-        
-        versionInfo = getVersionInfo()
-        test() # needs to be overwritten in apps
-        
-        buildBundle()
-        buildAPKs(code: versionInfo["versionCode"])
-    end
-    
-    desc "Release phase 2: checks, tag, create GH release, upload to appstores"
-	lane :releasePhase2 do
-		ensure_git_status_clean(show_uncommitted_changes: true)
-		versionInfo = getVersionInfo()
-		checkReleasable(versionComponents)
-		storeTrack = getPlayStoreTrack(versionComponents)
-		isPrerelease = isPrerelease(versionComponents)
-		tagName = getTagName(versionComponents)
-		preReleaseChecks(versionInfo: versionInfo, tagName: tagName, type: versionComponents["type"], track: storeTrack, isPrerelease: isPrerelease)
-		checkArtifactsExist()
-		repoSpecificChecks(isPrerelease: isPrerelease)  # needs to be overwritten in apps
-		tag(name: tagName)
-		createGithubRelease(name: versionInfo["versionName"], tag: tagName, versionCode: versionInfo["versionCode"], isPrerelease: isPrerelease)
-		uploadToPlayStore(track: storeTrack)
-		uploadToHuawei(versionCode: versionInfo["versionCode"], isPrerelease: isPrerelease)
-	end
-
     desc "Build ABI APKs for F-Droid in app/build/fdroid/"
     lane :buildFdroid do
         gradle(
@@ -81,20 +31,6 @@ platform :android do
         )
     end
 
-    desc "Print version info"
-    lane :printVersionInfo do
-        versionInfo = getVersionInfo()
-        print "Version code: #{versionInfo["versionCode"]}\n"
-        print "Version name: #{versionInfo["versionName"]}\n"
-        print "Major: #{versionComponents["major"]}\n"
-        print "Minor: #{versionComponents["minor"]}\n"
-        print "Patch: #{versionComponents["patch"]}\n"
-        print "Build: #{versionComponents["build"]}\n"
-        fdroidAbiVersionCodes(versionCode: versionInfo["versionCode"]).each do |abi, versionCode|
-            print "F-Droid #{abi} version code: #{versionCode}\n"
-        end
-    end
-    
     desc "Upload Alpha version to play store"
 	lane :uploadAlphaToPlayStore do |options|
 		upload_to_play_store(
@@ -108,107 +44,18 @@ platform :android do
 		)
 	end
 
-	desc "Read versions from git"
+	desc "Read versions from git and gradle.properties"
     private_lane :getVersionInfo do
-       versionName = "#{File.read("../gradle.properties")[/appVersionName=(.*)/, 1]}.#{`git rev-list --count HEAD`.strip}"
-       { "versionCode" => `git rev-list --count HEAD`.strip.to_i, "versionName" => versionName }
-    end
-
-    desc "Get version type from build number"
-    private_lane :getVersionType do |options|
-        build = options[:build]
-        if build < BUILD_NUMBER_RC_START
-            type = TYPE_ALPHA
-        elsif build < BUILD_NUMBER_FINAL_START
-            type = TYPE_RC
-        else
-            type = TYPE_FINAL
-        end
-        type
+        versionBase = File.read("../gradle.properties")[/^appVersionCodeBase=(\d+)/, 1].to_i
+        versionNameBase = File.read("../gradle.properties")[/^appVersionName=(.*)/, 1]
+        commitCount = `git rev-list --count HEAD`.strip.to_i
+        { "versionCode" => versionBase + commitCount, "versionName" => "#{versionNameBase}.#{commitCount}" }
     end
 
     desc "Generate F-Droid versionCode per ABI, must match fdroid.init.gradle"
-        private_lane :fdroidAbiVersionCodes do |options|
-            FDROID_ABI_VERSION_CODES.transform_values { |abiCode| options[:versionCode] + abiCode }
+    private_lane :fdroidAbiVersionCodes do |options|
+        FDROID_ABI_VERSION_CODES.transform_values { |abiCode| options[:versionCode] * 10 + abiCode }
     end
-
-    private_lane :incrementVersionComponents do |options|
-        versionComponents = options[:versionComponents]
-        case options[:type]
-        when "major"
-            versionComponents["major"] = versionComponents["major"] + 1
-            versionComponents["minor"] = 0
-            versionComponents["patch"] = 0
-            versionComponents["build"] = 0
-        when "minor"
-            versionComponents["minor"] = versionComponents["minor"] + 1
-            versionComponents["patch"] = 0
-            versionComponents["build"] = 0
-        when "patch"
-            versionComponents["patch"] = versionComponents["patch"] + 1
-            versionComponents["build"] = 0
-        when "rc"
-            if versionComponents["type"] != TYPE_RC
-                versionComponents["build"] = BUILD_NUMBER_RC_START
-            else
-                versionComponents["build"] = versionComponents["build"] + 1
-            end
-        when "final"
-            if versionComponents["type"] != TYPE_FINAL
-                versionComponents["build"] = BUILD_NUMBER_FINAL_START
-            else
-                versionComponents["build"] = versionComponents["build"] + 1
-            end
-        else
-            UI.user_error!("Unknown or missing version increment type #{options[:type]}. Usage: incrementVersion type:(major|minor|patch|rc|final)")
-        end
-        versionComponents["type"] = getVersionType(build: versionComponents["build"])
-        versionComponents
-    end
-
-    desc "Get tag name from version components"
-    private_lane :getTagName do |versionComponents|
-        if versionComponents["type"] == TYPE_FINAL
-            tag = "#{versionComponents["major"]}.#{versionComponents["minor"]}.#{versionComponents["patch"]}"
-        elsif versionComponents["type"] == TYPE_RC
-            rcNumber = (versionComponents["build"] - BUILD_NUMBER_RC_START) + 1
-            rcNumberPadded = "%02d" % rcNumber
-            tag = "rc-#{versionComponents["major"]}.#{versionComponents["minor"]}.#{versionComponents["patch"]}-#{rcNumberPadded}"
-        else
-            UI.user_error!("Build number cannot be tagged: #{versionComponents["build"]}")
-        end
-    end
-
-    desc "Check if version is releasable"
-    private_lane :checkReleasable do |versionComponents|
-        if versionComponents["type"] != TYPE_FINAL && versionComponents["type"] != TYPE_RC
-            UI.user_error!("Version is not releasable: #{versionComponents["type"]}")
-        end
-    end
-
-    desc "Get play store track from version type"
-    private_lane :getPlayStoreTrack do |versionComponents|
-        case versionComponents["type"]
-        when TYPE_RC
-            track = "beta"
-        when TYPE_FINAL
-            track = "production"
-        else
-            UI.user_error!("Version is not releasable: #{versionComponents["type"]}")
-        end
-    end
-    
-    desc "check if release is a prerelease"
-	private_lane :isPrerelease do |versionComponents|
-		case versionComponents["type"]
-		when TYPE_RC
-			isPrerelease = true
-		when TYPE_FINAL
-			isPrerelease = false
-		else
-			UI.user_error!("Version is not releasable: #{versionComponents["type"]}")
-		end
-	end
 	
 	desc "Build app bundle"
 	private_lane :buildBundle do
