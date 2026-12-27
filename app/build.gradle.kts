@@ -31,9 +31,41 @@ val localDebugAbis = when (System.getProperty("os.arch")) {
 val appVersionName = providers.gradleProperty("appVersionName").orElse("1.0").get()
 val appVersionCodeBase = providers.gradleProperty("appVersionCodeBase").map(String::toInt).orElse(0).get()
 
-val gitCommitCount = providers.exec {
-    commandLine("git", "rev-list", "--count", "HEAD")
-}.standardOutput.asText.get().trim().toInt()
+// git из PATH в окружении Gradle-демона может указывать на Xcode-шим (/usr/bin/git),
+// который падает с кодом 69, если лицензия Xcode не принята, поэтому пробуем явные пути
+val gitExecutableCandidates = listOfNotNull(
+    providers.gradleProperty("gitExecutable").orNull,
+    providers.environmentVariable("GIT").orNull,
+    "/usr/local/bin/git",
+    "/opt/homebrew/bin/git",
+    "git"
+)
+
+fun gitCommitCount(): Int {
+    val failures = mutableListOf<String>()
+    for (candidate in gitExecutableCandidates) {
+        if (candidate.startsWith("/") && !file(candidate).canExecute()) continue
+        val exec = providers.exec {
+            isIgnoreExitValue = true
+            commandLine(candidate, "rev-list", "--count", "HEAD")
+        }
+        val exitValue = exec.result.get().exitValue
+        if (exitValue != 0) {
+            failures += "$candidate: exit $exitValue"
+            continue
+        }
+        val count = exec.standardOutput.asText.get().trim().toIntOrNull()
+        if (count == null) {
+            failures += "$candidate: unexpected output"
+            continue
+        }
+        return count
+    }
+    logger.warn("Unable to read git commit count (${failures.joinToString("; ")}); using 0")
+    return 0
+}
+
+val gitCommitCount = gitCommitCount()
 
 plugins {
     alias(libs.plugins.android.application)
