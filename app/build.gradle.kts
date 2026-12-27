@@ -28,6 +28,45 @@ val localDebugAbis = when (System.getProperty("os.arch")) {
     else -> listOf("arm64-v8a", "x86_64")
 }
 
+val appVersionName = providers.gradleProperty("appVersionName").orElse("1.0").get()
+val appVersionCodeBase = providers.gradleProperty("appVersionCodeBase").map(String::toInt).orElse(0).get()
+
+// git из PATH в окружении Gradle-демона может указывать на Xcode-шим (/usr/bin/git),
+// который падает с кодом 69, если лицензия Xcode не принята, поэтому пробуем явные пути
+val gitExecutableCandidates = listOfNotNull(
+    providers.gradleProperty("gitExecutable").orNull,
+    providers.environmentVariable("GIT").orNull,
+    "/usr/local/bin/git",
+    "/opt/homebrew/bin/git",
+    "git"
+)
+
+fun gitCommitCount(): Int {
+    val failures = mutableListOf<String>()
+    for (candidate in gitExecutableCandidates) {
+        if (candidate.startsWith("/") && !file(candidate).canExecute()) continue
+        val exec = providers.exec {
+            isIgnoreExitValue = true
+            commandLine(candidate, "rev-list", "--count", "HEAD")
+        }
+        val exitValue = exec.result.get().exitValue
+        if (exitValue != 0) {
+            failures += "$candidate: exit $exitValue"
+            continue
+        }
+        val count = exec.standardOutput.asText.get().trim().toIntOrNull()
+        if (count == null) {
+            failures += "$candidate: unexpected output"
+            continue
+        }
+        return count
+    }
+    logger.warn("Unable to read git commit count (${failures.joinToString("; ")}); using 0")
+    return 0
+}
+
+val gitCommitCount = gitCommitCount()
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -107,17 +146,16 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.nextcloud.client"
+        applicationId = "com.artizhome.client"
         minSdk {
             version = release(28)
         }
         targetSdk {
             version = release(36)
         }
-        // mayor.minor.hotfix.increment (for increment: 01-50=Alpha / 51-89=RC / 90-99=stable)
-        // xx   .xxx  .xx    .xx
-        versionCode = 350020000
-        versionName = "35.2.0 Alpha 51"
+
+        versionCode = appVersionCodeBase + gitCommitCount
+        versionName = "$appVersionName.$gitCommitCount"
 
         buildConfigField("boolean", "CI", ciBuild.toString())
         buildConfigField("boolean", "RUNTIME_PERF_ANALYSIS", perfAnalysis.toString())
@@ -161,35 +199,28 @@ android {
     productFlavors {
         // used for f-droid
         register("generic") {
-            applicationId = "com.nextcloud.client"
+            applicationId = "com.artizhome.client"
             dimension = "default"
         }
 
         register("gplay") {
-            applicationId = "com.nextcloud.client"
+            applicationId = "com.artizhome.client"
             dimension = "default"
         }
 
         register("huawei") {
-            applicationId = "com.nextcloud.client"
+            applicationId = "com.artizhome.client"
             dimension = "default"
         }
 
         register("versionDev") {
-            applicationId = "com.nextcloud.android.beta"
+            applicationId = "com.artizhome.android.beta"
             dimension = "default"
-            versionCode = 20220322
-            versionName = "20220322"
-            optimization {
-                enable = enableR8
-            }
         }
 
         register("qa") {
-            applicationId = "com.nextcloud.android.qa"
+            applicationId = "com.artizhome.android.qa"
             dimension = "default"
-            versionCode = 1
-            versionName = "1"
         }
     }
 
