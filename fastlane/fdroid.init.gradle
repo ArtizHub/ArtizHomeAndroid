@@ -9,8 +9,6 @@ gradle.beforeProject { project ->
 
     project.pluginManager.withPlugin('com.android.application') {
         def abiVersionCodes = ['armeabi-v7a': 1, 'arm64-v8a': 2, 'x86': 3, 'x86_64': 4]
-        def majorMultiplier = 10000000
-        def abiMultiplier = 10
         def androidComponents = project.extensions.getByName('androidComponents')
 
         def buildDirectory = project.layout.buildDirectory.get()
@@ -37,9 +35,7 @@ gradle.beforeProject { project ->
                     throw new GradleException("Unexpected F-Droid APK ABI: ${abi}")
                 }
                 def versionCode = output.versionCode.get()
-                def base = versionCode.intdiv(majorMultiplier) * majorMultiplier +
-                    (versionCode % majorMultiplier) * abiMultiplier
-                output.versionCode.set(base + abiVersionCodes[abi])
+                output.versionCode.set(versionCode * 10 + abiVersionCodes[abi])
             }
         }
     }

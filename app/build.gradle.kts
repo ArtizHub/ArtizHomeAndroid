@@ -28,6 +28,13 @@ val localDebugAbis = when (System.getProperty("os.arch")) {
     else -> listOf("arm64-v8a", "x86_64")
 }
 
+val appVersionName = providers.gradleProperty("appVersionName").orElse("1.0").get()
+val appVersionCodeBase = providers.gradleProperty("appVersionCodeBase").map(String::toInt).orElse(0).get()
+
+val gitCommitCount = providers.exec {
+    commandLine("git", "rev-list", "--count", "HEAD")
+}.standardOutput.asText.get().trim().toInt()
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -107,17 +114,16 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.nextcloud.client"
+        applicationId = "com.artizhome.client"
         minSdk {
             version = release(28)
         }
         targetSdk {
             version = release(36)
         }
-        // mayor.minor.hotfix.increment (for increment: 01-50=Alpha / 51-89=RC / 90-99=stable)
-        // xx   .xxx  .xx    .xx
-        versionCode = 350020000
-        versionName = "35.2.0 Alpha 51"
+
+        versionCode = appVersionCodeBase + gitCommitCount
+        versionName = "$appVersionName.$gitCommitCount"
 
         buildConfigField("boolean", "CI", ciBuild.toString())
         buildConfigField("boolean", "RUNTIME_PERF_ANALYSIS", perfAnalysis.toString())
@@ -161,35 +167,28 @@ android {
     productFlavors {
         // used for f-droid
         register("generic") {
-            applicationId = "com.nextcloud.client"
+            applicationId = "com.artizhome.client"
             dimension = "default"
         }
 
         register("gplay") {
-            applicationId = "com.nextcloud.client"
+            applicationId = "com.artizhome.client"
             dimension = "default"
         }
 
         register("huawei") {
-            applicationId = "com.nextcloud.client"
+            applicationId = "com.artizhome.client"
             dimension = "default"
         }
 
         register("versionDev") {
-            applicationId = "com.nextcloud.android.beta"
+            applicationId = "com.artizhome.android.beta"
             dimension = "default"
-            versionCode = 20220322
-            versionName = "20220322"
-            optimization {
-                enable = enableR8
-            }
         }
 
         register("qa") {
-            applicationId = "com.nextcloud.android.qa"
+            applicationId = "com.artizhome.android.qa"
             dimension = "default"
-            versionCode = 1
-            versionName = "1"
         }
     }
 

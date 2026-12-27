@@ -16,12 +16,7 @@
 BUILD_NUMBER_RC_START = 51
 BUILD_NUMBER_FINAL_START = 90
 
-MAJOR_MULTIPLIER = 10000000
-MINOR_MULTIPLIER = 10000
-PATCH_MULTIPLIER = 100
-
 FDROID_ABI_VERSION_CODES = { "armeabi-v7a" => 1, "arm64-v8a" => 2, "x86" => 3, "x86_64" => 4 }.freeze
-FDROID_ABI_MULTIPLIER = 10
 
 TYPE_ALPHA = "alpha"
 TYPE_RC = "rc"
@@ -40,10 +35,7 @@ platform :android do
     desc "Increment version code and version name"
     lane :incrementVersion do |options|
         versionInfo = getVersionInfo()
-        versionComponents = parseVersionCode(versionInfo)
         newVersionComponents = incrementVersionComponents(versionComponents: versionComponents, type: options[:type])
-        versionNameGenerated = generateVersionName(newVersionComponents)
-        versionCodeGenerated = generateVersionCode(newVersionComponents)
 
         promptYesNo(text: "Version code: #{versionInfo["versionCode"]} -> #{versionCodeGenerated}\n" +
                         "Version name: #{versionInfo["versionName"]} -> #{versionNameGenerated}"
@@ -67,7 +59,6 @@ platform :android do
 	lane :releasePhase2 do
 		ensure_git_status_clean(show_uncommitted_changes: true)
 		versionInfo = getVersionInfo()
-		versionComponents = parseVersionCode(versionInfo)
 		checkReleasable(versionComponents)
 		storeTrack = getPlayStoreTrack(versionComponents)
 		isPrerelease = isPrerelease(versionComponents)
@@ -93,7 +84,6 @@ platform :android do
     desc "Print version info"
     lane :printVersionInfo do
         versionInfo = getVersionInfo()
-        versionComponents = parseVersionCode(versionInfo)
         print "Version code: #{versionInfo["versionCode"]}\n"
         print "Version name: #{versionInfo["versionName"]}\n"
         print "Major: #{versionComponents["major"]}\n"
@@ -118,19 +108,10 @@ platform :android do
 		)
 	end
 
-
-    desc "Parse major, minor, patch and build from versionCode"
-    private_lane :parseVersionCode do |versionInfo|
-        versionCode = versionInfo["versionCode"]
-        build = versionCode % 100
-        patch = (versionCode / PATCH_MULTIPLIER) % 100
-        minor = (versionCode / MINOR_MULTIPLIER) % 100
-        major = (versionCode / MAJOR_MULTIPLIER) % 100
-
-        type = getVersionType(build: build)
-
-
-        { "major" => major, "minor" => minor, "patch" => patch, "build" => build, "type" => type }
+	desc "Read versions from git"
+    private_lane :getVersionInfo do
+       versionName = "#{File.read("../gradle.properties")[/appVersionName=(.*)/, 1]}.#{`git rev-list --count HEAD`.strip}"
+       { "versionCode" => `git rev-list --count HEAD`.strip.to_i, "versionName" => versionName }
     end
 
     desc "Get version type from build number"
@@ -146,60 +127,9 @@ platform :android do
         type
     end
 
-    desc "Generate versionCode from version components"
-    private_lane :generateVersionCode do |versionComponents|
-        puts "Generating version code from #{versionComponents}"
-        major = versionComponents["major"]
-        minor = versionComponents["minor"]
-        patch = versionComponents["patch"]
-        build = versionComponents["build"]
-        test = major * MAJOR_MULTIPLIER + minor * MINOR_MULTIPLIER + patch * PATCH_MULTIPLIER + build
-        test
-    end
-
     desc "Generate F-Droid versionCode per ABI, must match fdroid.init.gradle"
-    private_lane :fdroidAbiVersionCodes do |options|
-        versionCode = options[:versionCode]
-        base = (versionCode / MAJOR_MULTIPLIER) * MAJOR_MULTIPLIER + (versionCode % MAJOR_MULTIPLIER) * FDROID_ABI_MULTIPLIER
-        FDROID_ABI_VERSION_CODES.transform_values { |abiCode| base + abiCode }
-    end
-
-    desc "Compute version name from version code"
-    private_lane :generateVersionName do |versionComponents|
-        suffix = ""
-        buildNumber = versionComponents["build"]
-        puts "Generating version name from #{versionComponents}\n"
-        case
-          when versionComponents["type"] == TYPE_RC
-            rcNumber = (buildNumber - BUILD_NUMBER_RC_START) + 1
-            suffix = " RC#{rcNumber}"
-          when versionComponents["type"] == TYPE_ALPHA
-            suffix = " Alpha#{buildNumber + 1}"
-        end
-        "#{versionComponents["major"]}.#{versionComponents["minor"]}.#{versionComponents["patch"]}#{suffix}"
-    end
-
-    desc "Read versions from gradle file"
-    private_lane :getVersionInfo do
-        File.open("../app/build.gradle.kts","r") do |file|
-            text = file.read
-            versionName = text.match(/versionName = "(.*)"$/)[1]
-            versionCode = text.match(/versionCode = ([0-9]*)$/)[1].to_i
-
-            { "versionCode" => versionCode, "versionName" => versionName }
-        end
-    end
-
-    desc "Write versions to gradle file"
-    private_lane :writeVersions do |options|
-        File.open("../app/build.gradle.kts","r+") do |file|
-            text = file.read
-            text.sub!(/versionName = "(.*)"$/, "versionName = \"#{options[:versionName]}\"")
-            text.sub!(/versionCode = ([0-9]*)$/, "versionCode = #{options[:versionCode]}")
-            file.rewind
-            file.write(text)
-            file.truncate(file.pos)
-        end
+        private_lane :fdroidAbiVersionCodes do |options|
+            FDROID_ABI_VERSION_CODES.transform_values { |abiCode| options[:versionCode] + abiCode }
     end
 
     private_lane :incrementVersionComponents do |options|
