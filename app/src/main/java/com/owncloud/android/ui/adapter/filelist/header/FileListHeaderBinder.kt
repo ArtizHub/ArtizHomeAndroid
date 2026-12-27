@@ -37,7 +37,7 @@ internal class FileListHeaderBinder(
         holder.headerView.setOnClickListener { listener.onHeaderClicked() }
         bindRichWorkspace(holder, directory)
         bindRecommendedFiles(holder.binding, recommendedFilesAdapter)
-        bindOpenInNotes(holder.binding.openIn, directory)
+        //bindOpenInNotes(holder.binding.openIn, directory)
     }
 
     fun hasRichWorkspace(directory: OCFile): Boolean = directory.richWorkspace?.any { it > ' ' } == true
@@ -100,10 +100,10 @@ internal class FileListHeaderBinder(
         }
 
         viewThemeUtils.files.themeFilledCardView(binding.infoCard)
-        binding.infoText.text = activity.getString(R.string.folder_best_viewed_in)
-            .format(activity.getString(R.string.ecosystem_apps_notes))
-        binding.openInButton.text = activity.getString(R.string.open_in_app)
-            .format(activity.getString(R.string.ecosystem_apps_display_notes))
+        // binding.infoText.text = activity.getString(R.string.folder_best_viewed_in)
+        //     .format(activity.getString(R.string.ecosystem_apps_notes))
+        // binding.openInButton.text = activity.getString(R.string.open_in_app)
+        //     .format(activity.getString(R.string.ecosystem_apps_display_notes))
 
         val ecosystemManager = (activity as? DrawerActivity)?.ecosystemManager ?: return
         binding.openInButton.setOnClickListener {
