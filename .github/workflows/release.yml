@@ -36,15 +36,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install NDK, CMake and platform required by the build
+        # Android SDK is pre-installed on GitHub runners; no setup-android action needed.
+        # The 'android-actions/setup-android@v3' action is broken on new runners (tries to install removed 'tools' package).
         run: |
           # Accept all licenses first
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           
-          # Install required components (avoid 'tools' package which is deprecated)
+          # Install required components
           sdkmanager --install \
             "platforms;android-37" \
             "build-tools;37.0.0" \
