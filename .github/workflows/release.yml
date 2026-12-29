@@ -41,12 +41,16 @@ jobs:
 
       - name: Install NDK, CMake and platform required by the build
         run: |
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager \
+          # Accept all licenses first
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          
+          # Install required components (avoid 'tools' package which is deprecated)
+          sdkmanager --install \
             "platforms;android-37" \
             "build-tools;37.0.0" \
             "ndk;29.0.14206865" \
-            "cmake;4.1.2"
+            "cmake;4.1.2" \
+            --verbose
 
       - name: Generate gradle.properties
         # app/build.gradle.kts reads NC_TEST_SERVER_* via .get() without a fallback,
