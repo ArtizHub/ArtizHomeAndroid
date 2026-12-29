@@ -1,0 +1,106 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Release
+
+# Builds a signed generic release APK and attaches it to a GitHub Release.
+# Triggered only by pushing a version tag, e.g. `v1.2.3`.
+# The tag must match the app versionName so the in-app updater compares correctly.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write # required to create the GitHub Release and upload assets
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build signed release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Full history so gitCommitCount() resolves to a real, increasing versionCode.
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK, CMake and platform required by the build
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager \
+            "platforms;android-37" \
+            "build-tools;37.0.0" \
+            "ndk;29.0.14206865" \
+            "cmake;4.1.2"
+
+      - name: Generate gradle.properties
+        # app/build.gradle.kts reads NC_TEST_SERVER_* via .get() without a fallback,
+        # so the configuration phase fails without these entries.
+        run: |
+          {
+            echo "appVersionName=${GITHUB_REF_NAME#v}"
+            echo "appVersionCodeBase=0"
+            echo "NC_TEST_SERVER_BASEURL=https://invalid.invalid"
+            echo "NC_TEST_SERVER_USERNAME=ci"
+            echo "NC_TEST_SERVER_PASSWORD=ci"
+          } > gradle.properties
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 secret is not set. See docs/RELEASE.md."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+
+      - name: Build signed generic release APK
+        env:
+          RELEASE_STORE_FILE: ${{ runner.temp }}/release.keystore
+          RELEASE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleGenericRelease \
+            -PappVersionName="${GITHUB_REF_NAME#v}" \
+            -PreleaseVersionName="${GITHUB_REF_NAME#v}" \
+            --no-daemon --stacktrace
+
+      - name: Verify APK signature
+        run: |
+          APK="$(ls app/build/outputs/apk/generic/release/*.apk | head -n 1)"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "$APK" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
+
+      - name: Upload APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: generic-release-apk
+          path: ${{ env.APK }}
+          if-no-files-found: error

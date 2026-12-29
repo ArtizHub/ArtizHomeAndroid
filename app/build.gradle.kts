@@ -10,6 +10,7 @@ import com.github.spotbugs.snom.Confidence
 import com.github.spotbugs.snom.Effort
 import com.github.spotbugs.snom.SpotBugsTask
 import com.karumi.shot.ShotExtension
+import java.util.Properties
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -30,6 +31,10 @@ val localDebugAbis = when (System.getProperty("os.arch")) {
 
 val appVersionName = providers.gradleProperty("appVersionName").orElse("1.0").get()
 val appVersionCodeBase = providers.gradleProperty("appVersionCodeBase").map(String::toInt).orElse(0).get()
+
+// Release version override for CI builds from git tags
+val releaseVersionName = providers.gradleProperty("releaseVersionName").orNull
+val releaseVersionCode = providers.gradleProperty("releaseVersionCode").map(String::toInt).orNull
 
 // git из PATH в окружении Gradle-демона может указывать на Xcode-шим (/usr/bin/git),
 // который падает с кодом 69, если лицензия Xcode не принята, поэтому пробуем явные пути
@@ -121,9 +126,37 @@ val ncTestServerUsername = providers.gradleProperty("NC_TEST_SERVER_USERNAME").g
 val ncTestServerPassword = providers.gradleProperty("NC_TEST_SERVER_PASSWORD").get()
 val ncTestServerBaseUrl = providers.gradleProperty("NC_TEST_SERVER_BASEURL").get()
 
+// Release signing credentials: read from keystore.properties (local) or env vars (CI).
+// The keystore must never be committed; see docs/RELEASE.md.
+val releaseKeystoreProperties = Properties()
+val releaseKeystoreFile = rootProject.file("keystore.properties")
+if (releaseKeystoreFile.exists()) {
+    releaseKeystoreFile.inputStream().use { releaseKeystoreProperties.load(it) }
+}
+
+val releaseStoreFile = releaseKeystoreProperties.getProperty("storeFile")
+    ?: System.getenv("RELEASE_STORE_FILE")
+val releaseStorePassword = releaseKeystoreProperties.getProperty("storePassword")
+    ?: System.getenv("RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = releaseKeystoreProperties.getProperty("keyAlias")
+    ?: System.getenv("RELEASE_KEY_ALIAS")
+val releaseKeyPassword = releaseKeystoreProperties.getProperty("keyPassword")
+    ?: System.getenv("RELEASE_KEY_PASSWORD")
+
 android {
     namespace = "com.owncloud.android"
     testNamespace = "$namespace.test"
+
+    signingConfigs {
+        create("release") {
+            if (releaseStoreFile != null) {
+                storeFile = file(releaseStoreFile)
+            }
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
+    }
 
     compileSdk {
         version = release(37) {
@@ -154,8 +187,8 @@ android {
             version = release(36)
         }
 
-        versionCode = appVersionCodeBase + gitCommitCount
-        versionName = "$appVersionName.$gitCommitCount"
+        versionCode = releaseVersionCode ?: (appVersionCodeBase + gitCommitCount)
+        versionName = releaseVersionName ?: "$appVersionName.$gitCommitCount"
 
         buildConfigField("boolean", "CI", ciBuild.toString())
         buildConfigField("boolean", "RUNTIME_PERF_ANALYSIS", perfAnalysis.toString())
@@ -178,6 +211,11 @@ android {
     buildTypes {
         release {
             buildConfigField("String", "NC_TEST_SERVER_DATA_STRING", "\"\"")
+            // Bind signing only when credentials are available; otherwise release stays unsigned
+            // so local dev builds still work. CI always provides credentials via env vars.
+            if (releaseStoreFile != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             ndk {
                 abiFilters += allAbis
             }
