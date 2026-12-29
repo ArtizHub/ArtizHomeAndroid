@@ -36,7 +36,13 @@ SPDX-FileCopyrightText = "2026 Nextcloud GmbH and Nextcloud contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 [[annotations]]
-path = ["app/src/**/res/mipmap-**dpi/ic_launcher.png", "app/src/**/ic_launcher-web.png", "src/**/fastlane/metadata/en-US/images/*.png",  "src/generic/fastlane/metadata/android/en-US/images/icon.png", "src/versionDev/fastlane/metadata/android/en-US/images/icon.png", "app/src/main/ic_launcher-web-round.png"]
+path = ["app/src/**/res/mipmap-**dpi/ic_launcher.png", "app/src/**/res/drawable-**dpi/ic_launcher_foreground.png", "app/src/**/res/drawable-**dpi/logo.png", "app/src/**/ic_launcher-web.png", "app/src/main/ic_launcher-web-round.png", "src/**/fastlane/metadata/en-US/images/icon.png"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Artizhome"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = ["src/generic/fastlane/metadata/en-US/images/1.png", "src/generic/fastlane/metadata/en-US/images/2.png", "src/generic/fastlane/metadata/en-US/images/3.png", "src/generic/fastlane/metadata/en-US/images/4.png", "src/generic/fastlane/metadata/en-US/images/5.png", "src/generic/fastlane/metadata/en-US/images/6.png", "src/generic/fastlane/metadata/en-US/images/7.png", "src/generic/fastlane/metadata/en-US/images/8.png", "src/versionDev/fastlane/metadata/en-US/images/1.png", "src/versionDev/fastlane/metadata/en-US/images/2.png", "src/versionDev/fastlane/metadata/en-US/images/3.png", "src/versionDev/fastlane/metadata/en-US/images/4.png", "src/versionDev/fastlane/metadata/en-US/images/5.png", "src/versionDev/fastlane/metadata/en-US/images/6.png", "src/versionDev/fastlane/metadata/en-US/images/7.png", "src/versionDev/fastlane/metadata/en-US/images/8.png"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2017-2025 Nextcloud GmbH <https://nextcloud.com/trademarks/>"
 SPDX-License-Identifier = "LicenseRef-NextcloudTrademarks"

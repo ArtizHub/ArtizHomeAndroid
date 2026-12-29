@@ -1655,4 +1655,15 @@
     <string name="player_control_view_next_button_content_description">Next button</string>
     <string name="server_not_allowed">Server not allowed</string>
     <string name="run_two_way_sync">Run sync now</string>
+    <string name="update_dialog_title">Update available</string>
+    <string name="update_dialog_version">Version %1$s</string>
+    <string name="update_dialog_install">Install</string>
+    <string name="update_dialog_later">Later</string>
+    <string name="update_notification_channel_name">App updates</string>
+    <string name="update_notification_channel_description">Notifications about available app updates</string>
+    <string name="update_notification_title">Update to version %1$s is ready</string>
+    <string name="update_notification_content">Tap to install the new version</string>
+    <string name="update_notification_action_install">Install</string>
+    <string name="update_notification_available_title">Update available</string>
+    <string name="update_notification_available_content">Version %1$s is available.</string>
 </resources>
