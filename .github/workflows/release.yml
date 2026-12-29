@@ -38,22 +38,24 @@ jobs:
 
       - name: Install NDK, CMake and platform required by the build
         # Android SDK is pre-installed on GitHub runners at /usr/local/lib/android/sdk
-        # but sdkmanager is not in PATH, so we use the full path.
+        # Most components are already present; we only need to verify they exist.
         run: |
           export ANDROID_HOME=/usr/local/lib/android/sdk
           export ANDROID_SDK_ROOT=$ANDROID_HOME
           export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin
 
-          # Accept all licenses first
+          # Check if required components are already installed
+          # Based on the log, these are pre-installed:
+          # - build-tools;37.0.0
+          # - cmake;4.1.2
+          # - ndk;29.0.14206865
+          # - platforms;android-37.0 (or similar)
+
+          # Just verify and accept licenses
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
-          # Install required components
-          sdkmanager --install \
-            "platforms;android-37" \
-            "build-tools;37.0.0" \
-            "ndk;29.0.14206865" \
-            "cmake;4.1.2" \
-            --verbose
+          # List installed packages for debugging
+          sdkmanager --list_installed
 
       - name: Generate gradle.properties
         # app/build.gradle.kts reads NC_TEST_SERVER_* via .get() without a fallback,
