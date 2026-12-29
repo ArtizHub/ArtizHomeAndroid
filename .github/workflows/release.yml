@@ -60,6 +60,7 @@ jobs:
       - name: Generate gradle.properties
         # app/build.gradle.kts reads NC_TEST_SERVER_* via .get() without a fallback,
         # so the configuration phase fails without these entries.
+        # Also configure JVM memory for KSP/R8 which need more than the default 512 MiB.
         run: |
           {
             echo "appVersionName=${GITHUB_REF_NAME#v}"
@@ -67,6 +68,8 @@ jobs:
             echo "NC_TEST_SERVER_BASEURL=https://invalid.invalid"
             echo "NC_TEST_SERVER_USERNAME=ci"
             echo "NC_TEST_SERVER_PASSWORD=ci"
+            echo "org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8 -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+            echo "kotlin.daemon.jvmargs=-Xmx4g"
           } > gradle.properties
 
       - name: Decode release keystore
