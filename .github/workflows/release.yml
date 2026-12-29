@@ -37,12 +37,16 @@ jobs:
           java-version: '21'
 
       - name: Install NDK, CMake and platform required by the build
-        # Android SDK is pre-installed on GitHub runners; no setup-android action needed.
-        # The 'android-actions/setup-android@v3' action is broken on new runners (tries to install removed 'tools' package).
+        # Android SDK is pre-installed on GitHub runners at /usr/local/lib/android/sdk
+        # but sdkmanager is not in PATH, so we use the full path.
         run: |
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
+          export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin
+
           # Accept all licenses first
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          
+
           # Install required components
           sdkmanager --install \
             "platforms;android-37" \
