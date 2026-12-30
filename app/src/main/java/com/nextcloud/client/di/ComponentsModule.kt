@@ -44,9 +44,9 @@ import com.owncloud.android.authentication.AuthenticatorActivity
 import com.owncloud.android.authentication.DeepLinkLoginActivity
 import com.owncloud.android.files.BootupBroadcastReceiver
 import com.owncloud.android.providers.DiskLruImageCacheFileProvider
-import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
 import com.owncloud.android.providers.FileContentProvider
 import com.owncloud.android.providers.UsersAndGroupsSearchProvider
+import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
 import com.owncloud.android.services.AccountManagerService
 import com.owncloud.android.services.OperationsService
 import com.owncloud.android.syncadapter.FileSyncService
@@ -55,7 +55,6 @@ import com.owncloud.android.ui.activity.BaseActivity
 import com.owncloud.android.ui.activity.ConflictsResolveActivity
 import com.owncloud.android.ui.activity.ContactsPreferenceActivity
 import com.owncloud.android.ui.activity.CopyToClipboardActivity
-import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.activity.ErrorsWhileCopyingHandlerActivity
 import com.owncloud.android.ui.activity.ExternalSiteWebView
 import com.owncloud.android.ui.activity.FileActivity
@@ -69,12 +68,13 @@ import com.owncloud.android.ui.activity.ReceiveExternalFilesActivity
 import com.owncloud.android.ui.activity.RequestCredentialsActivity
 import com.owncloud.android.ui.activity.RichDocumentsEditorWebView
 import com.owncloud.android.ui.activity.SettingsActivity
-import com.owncloud.android.ui.activity.settings.SettingsFragment
 import com.owncloud.android.ui.activity.ShareActivity
 import com.owncloud.android.ui.activity.SsoGrantPermissionActivity
 import com.owncloud.android.ui.activity.TextEditorWebView
 import com.owncloud.android.ui.activity.ToolbarActivity
 import com.owncloud.android.ui.activity.UploadFilesActivity
+import com.owncloud.android.ui.activity.drawer.DrawerActivity
+import com.owncloud.android.ui.activity.settings.SettingsFragment
 import com.owncloud.android.ui.dialog.AccountRemovalDialog
 import com.owncloud.android.ui.dialog.AppPassCodeDialog
 import com.owncloud.android.ui.dialog.AutoUploadPreferenceDialogFragment
@@ -120,25 +120,24 @@ import com.owncloud.android.ui.fragment.UnifiedSearchFragment
 import com.owncloud.android.ui.fragment.albums.AlbumItemsFragment
 import com.owncloud.android.ui.fragment.albums.AlbumsFragment
 import com.owncloud.android.ui.fragment.albums.bottomsheet.AlbumSharingBottomSheet
-import com.owncloud.android.ui.fragment.community.CommunityFragment
+import com.owncloud.android.ui.fragment.autoUpload.AutoUploadFragment
 import com.owncloud.android.ui.fragment.contactsbackup.BackupFragment
 import com.owncloud.android.ui.fragment.contactsbackup.BackupListFragment
 import com.owncloud.android.ui.fragment.internalTwoWaySync.InternalTwoWaySyncFragment
 import com.owncloud.android.ui.fragment.localfilelist.LocalFileListFragment
 import com.owncloud.android.ui.fragment.notifications.NotificationsFragment
-import com.owncloud.android.ui.fragment.autoUpload.AutoUploadFragment
 import com.owncloud.android.ui.fragment.uploadList.UploadListFragment
 import com.owncloud.android.ui.fragment.userInfo.UserInfoFragment
 import com.owncloud.android.ui.navigation.NavigatorActivity
-import com.owncloud.android.ui.preview.media.PreviewMediaDownloadFragment
-import com.owncloud.android.ui.preview.pdf.PreviewBitmapActivity
 import com.owncloud.android.ui.preview.media.PreviewMediaActivity
+import com.owncloud.android.ui.preview.media.PreviewMediaDownloadFragment
 import com.owncloud.android.ui.preview.media.PreviewMediaFragment
 import com.owncloud.android.ui.preview.media.PreviewPlaybackFragment
+import com.owncloud.android.ui.preview.pdf.PreviewBitmapActivity
+import com.owncloud.android.ui.preview.pdf.PreviewPdfFragment
 import com.owncloud.android.ui.preview.text.PreviewTextFileFragment
 import com.owncloud.android.ui.preview.text.PreviewTextFragment
 import com.owncloud.android.ui.preview.text.PreviewTextStringFragment
-import com.owncloud.android.ui.preview.pdf.PreviewPdfFragment
 import com.owncloud.android.ui.trashbin.TrashbinFragment
 import dagger.Module
 import dagger.android.ContributesAndroidInjector
@@ -517,9 +516,6 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun navigatorActivity(): NavigatorActivity
-
-    @ContributesAndroidInjector
-    fun communityFragment(): CommunityFragment
 
     @ContributesAndroidInjector
     fun albumsPickerActivity(): AlbumsPickerActivity
