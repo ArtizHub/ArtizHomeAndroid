@@ -39,6 +39,7 @@ import com.nextcloud.client.notifications.AppNotificationChannels
 import com.nextcloud.client.onboarding.OnboardingService
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.client.systembars.SystemBarBackgroundCallbacks
+import com.nextcloud.client.updater.UpdateCheckWorker
 import com.nextcloud.ui.composeActivity.ComposeProcessTextAlias
 import com.nextcloud.utils.extensions.registerBroadcastReceiver
 import com.nextcloud.utils.mdm.MDMConfig
@@ -201,6 +202,7 @@ open class MainApp :
         initContactsBackup(arbitraryDataProvider, accountManager, backgroundJobManager)
         AppNotificationChannels.create(getAppContext())
         scheduleBackgroundJobs()
+        UpdateCheckWorker.schedulePeriodicCheck(this)
         registerActivityLifecycleCallbacks(GlobalPassCodeProtectionCallbacks(onboarding, passCodeManager))
 
         if (!MDMConfig.sendFilesSupport(this)) {

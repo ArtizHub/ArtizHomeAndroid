@@ -78,22 +78,48 @@ object UpdateNotificationHelper {
         notify(context, UPDATE_NOTIFICATION_ID, notification)
     }
 
-    private fun getInstallIntent(context: Context, apkFile: File): PendingIntent? = try {
+    /**
+     * Starts the system installer for a downloaded APK. Returns false when the intent
+     * cannot be created, so the caller can inform the user instead of failing silently.
+     */
+    fun installApk(context: Context, apkFile: File): Boolean {
+        if (!apkFile.isFile) {
+            Log_OC.w(TAG, "The update APK ${apkFile.absolutePath} does not exist")
+            return false
+        }
+
+        val installIntent = createInstallIntent(context, apkFile) ?: return false
+
+        return try {
+            context.startActivity(installIntent)
+            true
+        } catch (e: Exception) {
+            Log_OC.e(TAG, "The update installer for ${apkFile.name} could not be started", e)
+            false
+        }
+    }
+
+    private fun getInstallIntent(context: Context, apkFile: File): PendingIntent? =
+        createInstallIntent(context, apkFile)?.let {
+            PendingIntent.getActivity(
+                context,
+                INSTALL_REQUEST_CODE,
+                it,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+    private fun createInstallIntent(context: Context, apkFile: File): Intent? = try {
         val apkUri = FileProvider.getUriForFile(
             context,
             context.getString(R.string.file_provider_authority),
             apkFile
         )
 
-        PendingIntent.getActivity(
-            context,
-            INSTALL_REQUEST_CODE,
-            Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(apkUri, APK_MIME_TYPE)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(apkUri, APK_MIME_TYPE)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
     } catch (e: Exception) {
         Log_OC.e(TAG, "The install intent for ${apkFile.name} could not be created", e)
         null

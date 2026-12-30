@@ -37,7 +37,7 @@ internal class FileListHeaderBinder(
         holder.headerView.setOnClickListener { listener.onHeaderClicked() }
         bindRichWorkspace(holder, directory)
         bindRecommendedFiles(holder.binding, recommendedFilesAdapter)
-        //bindOpenInNotes(holder.binding.openIn, directory)
+        // bindOpenInNotes(holder.binding.openIn, directory)
     }
 
     fun hasRichWorkspace(directory: OCFile): Boolean = directory.richWorkspace?.any { it > ' ' } == true

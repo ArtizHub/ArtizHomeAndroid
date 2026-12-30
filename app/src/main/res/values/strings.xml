@@ -1666,4 +1666,10 @@
     <string name="update_notification_action_install">Install</string>
     <string name="update_notification_available_title">Update available</string>
     <string name="update_notification_available_content">Version %1$s is available.</string>
+    <string name="prefs_check_for_updates">Check for updates</string>
+    <string name="prefs_check_for_updates_summary">Version %1$s</string>
+    <string name="update_check_in_progress">Checking for updates…</string>
+    <string name="update_check_up_to_date">You are using the latest version</string>
+    <string name="update_check_no_apk">The latest release does not provide an APK</string>
+    <string name="update_check_error">Update check failed: %1$s</string>
 </resources>

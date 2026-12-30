@@ -21,6 +21,10 @@
             android:title="@string/prefs_theme_title"
             android:key="darkMode"
             android:summary="%s" />
+        <Preference
+            android:title="@string/prefs_check_for_updates"
+            android:key="check_for_updates"
+            android:summary="@string/prefs_check_for_updates_summary" />
 	</PreferenceCategory>
 	<PreferenceCategory
 		android:title="@string/drawer_synced_folders"

@@ -6,6 +6,7 @@
  */
 package com.owncloud.android.ui.activity.settings.categories
 
+import android.content.pm.PackageManager
 import androidx.core.content.edit
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -14,9 +15,16 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.client.preferences.DarkMode
+import com.nextcloud.client.updater.UpdateDialogFragment
+import com.nextcloud.client.updater.UpdateManager
+import com.nextcloud.client.updater.UpdateNotificationHelper
+import com.nextcloud.client.updater.UpdateResult
 import com.nextcloud.ui.dialog.chooseStorage.ChooseStorageLocationDialogFragment
+import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.MainApp
+import com.owncloud.android.R
 import com.owncloud.android.datastorage.DataStorageProvider
+import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.settings.storage.migration.StorageMigration
 import com.owncloud.android.ui.activity.settings.storage.migration.model.StorageMigrationProgressListener
 import com.owncloud.android.ui.activity.settings.util.findThemedCategory
@@ -25,6 +33,7 @@ import com.owncloud.android.ui.activity.settings.util.showIfAbsent
 import com.owncloud.android.ui.dialog.ThemeSelectionDialog
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 class GeneralSettingsCategory(
     private val fragment: PreferenceFragmentCompat,
@@ -38,6 +47,7 @@ class GeneralSettingsCategory(
     private val activity = fragment.requireActivity()
     private val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(activity.applicationContext)
     private var storagePath = readStoragePath()
+    private val updateManager = UpdateManager(activity.applicationContext)
 
     init {
         val fragmentManager = fragment.childFragmentManager
@@ -65,6 +75,7 @@ class GeneralSettingsCategory(
         }
 
         setupThemePreference()
+        setupUpdateCheckPreference()
     }
 
     override fun onStorageMigrationFinished(storagePath: String, succeed: Boolean) {
@@ -82,6 +93,61 @@ class GeneralSettingsCategory(
         themePreference.setOnClickAction {
             ThemeSelectionDialog().showIfAbsent(fragment.childFragmentManager, ThemeSelectionDialog.TAG)
         }
+    }
+
+    private fun setupUpdateCheckPreference() {
+        val updatePreference = fragment.findPreference<Preference>(CHECK_FOR_UPDATES_KEY) ?: return
+        updatePreference.setSummary(activity.getString(R.string.prefs_check_for_updates_summary, currentVersion()))
+
+        updatePreference.setOnClickAction {
+            checkForUpdates()
+        }
+    }
+
+    private fun checkForUpdates() {
+        val progressSnackbar = SnackbarUtil.showIndefinite(fragment, R.string.update_check_in_progress)
+
+        migrationScope.launch {
+            SnackbarUtil.dismiss(progressSnackbar)
+
+            when (val result = updateManager.checkAndUpdate()) {
+                is UpdateResult.Downloaded -> {
+                    showUpdateAvailable(result.version, result.apkFile)
+                }
+
+                UpdateResult.UpToDate -> {
+                    SnackbarUtil.show(fragment, R.string.update_check_up_to_date)
+                }
+
+                UpdateResult.NoApkFound -> {
+                    SnackbarUtil.show(fragment, R.string.update_check_no_apk)
+                }
+
+                is UpdateResult.Error -> {
+                    SnackbarUtil.show(fragment, R.string.update_check_error, result.message)
+                }
+
+                is UpdateResult.UpdateAvailable -> Unit // checkAndUpdate() downloads before returning this
+            }
+        }
+    }
+
+    private fun showUpdateAvailable(version: String, apkFile: java.io.File) {
+        UpdateDialogFragment.show(
+            fragmentManager = fragment.childFragmentManager,
+            version = version,
+            releaseNotes = null,
+            onInstallClick = {
+                UpdateNotificationHelper.installApk(activity, apkFile)
+            }
+        )
+    }
+
+    private fun currentVersion(): String = try {
+        activity.packageManager.getPackageInfo(activity.packageName, 0).versionName.orEmpty()
+    } catch (exception: PackageManager.NameNotFoundException) {
+        Log_OC.w(TAG, "The installed package version could not be read: ${exception.message}")
+        ""
     }
 
     private fun onStorageLocationSelected(newPath: String) {
@@ -110,7 +176,9 @@ class GeneralSettingsCategory(
     }
 
     companion object {
+        private const val TAG = "GeneralSettingsCategory"
         private const val CATEGORY_KEY = "general"
         private const val DARK_MODE_KEY = "darkMode"
+        private const val CHECK_FOR_UPDATES_KEY = "check_for_updates"
     }
 }
