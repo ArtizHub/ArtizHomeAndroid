@@ -1965,11 +1965,6 @@ class FileDisplayActivity :
                 true
             }
 
-            MimeTypeUtil.isVCard(fileToPreview.mimeType) -> {
-                startContactListFragment(fileToPreview)
-                true
-            }
-
             PreviewTextFileFragment.canBePreviewed(fileToPreview) -> {
                 startTextPreview(fileToPreview, true)
                 true
@@ -2419,8 +2414,6 @@ class FileDisplayActivity :
         }
 
         when {
-            file.matchesMimeType(MimeTypeUtil::isVCard) -> startContactListFragment(file)
-
             file.matchesMimeType(MimeTypeUtil::isPDF) -> startPdfPreview(file)
 
             PreviewTextFileFragment.canBePreviewed(file) -> {
@@ -2531,11 +2524,6 @@ class FileDisplayActivity :
             arguments = Bundle().apply { putParcelable(EXTRA_FILE, folder) }
         }
         replaceLeftFragment(textPreviewFragment, showSortListGroup = false)
-    }
-
-    fun startContactListFragment(file: OCFile) {
-        val currentUser = user.orElse(null) ?: return
-        ContactsPreferenceActivity.startActivityWithContactsFile(this, currentUser, file)
     }
 
     fun startPdfPreview(file: OCFile) {

@@ -93,16 +93,12 @@ class BackgroundJobFactory @Inject constructor(
             createContentObserverJob(context, workerParameters)
         } else {
             when (workerClass) {
-                ContactsBackupWork::class -> createContactsBackupWork(context, workerParameters)
-                ContactsImportWork::class -> createContactsImportWork(context, workerParameters)
                 AutoUploadWorker::class -> createAutoUploadWorker(context, workerParameters)
                 AutoUploadRescanWorker::class -> createAutoUploadRescanWorker(context, workerParameters)
                 OfflineSyncWork::class -> createOfflineSyncWork(context, workerParameters)
                 MediaFoldersDetectionWork::class -> createMediaFoldersDetectionWork(context, workerParameters)
                 NotificationWork::class -> createNotificationWork(context, workerParameters)
                 AccountRemovalWork::class -> createAccountRemovalWork(context, workerParameters)
-                CalendarBackupWork::class -> createCalendarBackupWork(context, workerParameters)
-                CalendarImportWork::class -> createCalendarImportWork(context, workerParameters)
                 FilesExportWork::class -> createFilesExportWork(context, workerParameters)
                 FileUploadWorker::class -> createFilesUploadWorker(context, workerParameters)
                 AlbumFileUploadWorker::class -> createAlbumsFilesUploadWorker(context, workerParameters)
@@ -148,41 +144,6 @@ class BackgroundJobFactory @Inject constructor(
             AutoUploadHelper(
                 FileSystemRepository(dao = database.fileSystemDao(), uploadsStorageManager, context)
             )
-        )
-
-    private fun createContactsBackupWork(context: Context, params: WorkerParameters): ContactsBackupWork =
-        ContactsBackupWork(
-            context,
-            params,
-            resources,
-            arbitraryDataProvider,
-            contentResolver,
-            accountManager
-        )
-
-    private fun createContactsImportWork(context: Context, params: WorkerParameters): ContactsImportWork =
-        ContactsImportWork(
-            context,
-            params,
-            logger,
-            contentResolver
-        )
-
-    private fun createCalendarBackupWork(context: Context, params: WorkerParameters): CalendarBackupWork =
-        CalendarBackupWork(
-            context,
-            params,
-            contentResolver,
-            accountManager,
-            preferences
-        )
-
-    private fun createCalendarImportWork(context: Context, params: WorkerParameters): CalendarImportWork =
-        CalendarImportWork(
-            context,
-            params,
-            logger,
-            contentResolver
         )
 
     private fun createAutoUploadWorker(context: Context, params: WorkerParameters): AutoUploadWorker = AutoUploadWorker(
@@ -247,7 +208,6 @@ class BackgroundJobFactory @Inject constructor(
             params,
             uploadsStorageManager,
             accountManager,
-            backgroundJobManager.get(),
             clock,
             eventBus,
             preferences,

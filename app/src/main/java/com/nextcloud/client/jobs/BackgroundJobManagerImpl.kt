@@ -84,11 +84,6 @@ internal class BackgroundJobManagerImpl(
 
         const val TAG_ALL = "*" // This tag allows us to retrieve list of all jobs run by Nextcloud client
         const val JOB_CONTENT_OBSERVER = "content_observer"
-        const val JOB_PERIODIC_CONTACTS_BACKUP = "periodic_contacts_backup"
-        const val JOB_IMMEDIATE_CONTACTS_BACKUP = "immediate_contacts_backup"
-        const val JOB_IMMEDIATE_CONTACTS_IMPORT = "immediate_contacts_import"
-        const val JOB_PERIODIC_CALENDAR_BACKUP = "periodic_calendar_backup"
-        const val JOB_IMMEDIATE_CALENDAR_IMPORT = "immediate_calendar_import"
         const val JOB_PERIODIC_FILES_SYNC = "periodic_files_sync"
         const val JOB_IMMEDIATE_FILES_SYNC = "immediate_files_sync"
         const val JOB_PERIODIC_OFFLINE_SYNC = "periodic_offline_sync"
@@ -100,7 +95,6 @@ internal class BackgroundJobManagerImpl(
         const val JOB_FOLDER_DOWNLOAD = "folder_download"
         const val JOB_FILES_DOWNLOAD = "files_download"
         const val JOB_PDF_GENERATION = "pdf_generation"
-        const val JOB_IMMEDIATE_CALENDAR_BACKUP = "immediate_calendar_backup"
         const val JOB_IMMEDIATE_FILES_EXPORT = "immediate_files_export"
         const val JOB_OFFLINE_OPERATIONS = "offline_operations"
         const val JOB_PERIODIC_OFFLINE_OPERATIONS = "periodic_offline_operations"
@@ -287,79 +281,6 @@ internal class BackgroundJobManagerImpl(
             return workInfo.map { it -> it.map { fromWorkInfo(it) ?: JobInfo() }.sortedBy { it.started }.reversed() }
         }
 
-    override fun schedulePeriodicContactsBackup(user: User) {
-        val data = Data.Builder()
-            .putString(ContactsBackupWork.KEY_ACCOUNT, user.accountName)
-            .putBoolean(ContactsBackupWork.KEY_FORCE, true)
-            .build()
-
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
-
-        val request = periodicRequestBuilder(
-            jobClass = ContactsBackupWork::class,
-            jobName = JOB_PERIODIC_CONTACTS_BACKUP,
-            intervalMins = PERIODIC_BACKUP_INTERVAL_MINUTES,
-            user = user
-        )
-            .setInputData(data)
-            .setConstraints(constraints)
-            .build()
-
-        workManager.enqueueUniquePeriodicWork(JOB_PERIODIC_CONTACTS_BACKUP, ExistingPeriodicWorkPolicy.KEEP, request)
-    }
-
-    override fun cancelPeriodicContactsBackup(user: User) {
-        workManager.cancelJob(JOB_PERIODIC_CONTACTS_BACKUP, user)
-    }
-
-    override fun startImmediateContactsImport(
-        contactsAccountName: String?,
-        contactsAccountType: String?,
-        vCardFilePath: String,
-        selectedContactsFilePath: String
-    ): LiveData<JobInfo?> {
-        val data = Data.Builder()
-            .putString(ContactsImportWork.ACCOUNT_NAME, contactsAccountName)
-            .putString(ContactsImportWork.ACCOUNT_TYPE, contactsAccountType)
-            .putString(ContactsImportWork.VCARD_FILE_PATH, vCardFilePath)
-            .putString(ContactsImportWork.SELECTED_CONTACTS_FILE_PATH, selectedContactsFilePath)
-            .build()
-
-        val constraints = Constraints.Builder()
-            .setRequiresCharging(false)
-            .build()
-
-        val request = oneTimeRequestBuilder(ContactsImportWork::class, JOB_IMMEDIATE_CONTACTS_IMPORT)
-            .setInputData(data)
-            .setConstraints(constraints)
-            .build()
-
-        workManager.enqueueUniqueWork(JOB_IMMEDIATE_CONTACTS_IMPORT, ExistingWorkPolicy.KEEP, request)
-
-        return workManager.getJobInfo(request.id)
-    }
-
-    override fun startImmediateCalendarImport(calendarPaths: Map<String, Int>): LiveData<JobInfo?> {
-        val data = Data.Builder()
-            .putAll(calendarPaths)
-            .build()
-
-        val constraints = Constraints.Builder()
-            .setRequiresCharging(false)
-            .build()
-
-        val request = oneTimeRequestBuilder(CalendarImportWork::class, JOB_IMMEDIATE_CALENDAR_IMPORT)
-            .setInputData(data)
-            .setConstraints(constraints)
-            .build()
-
-        workManager.enqueueUniqueWork(JOB_IMMEDIATE_CALENDAR_IMPORT, ExistingWorkPolicy.KEEP, request)
-
-        return workManager.getJobInfo(request.id)
-    }
-
     override fun startImmediateFilesExportJob(files: Collection<OCFile>): LiveData<JobInfo?> {
         val path = WorkerFilesPayload.write(files.toList()) ?: run {
             Log_OC.w(TAG, "File export was started without any file")
@@ -377,53 +298,6 @@ internal class BackgroundJobManagerImpl(
         workManager.enqueueUniqueWork(JOB_IMMEDIATE_FILES_EXPORT, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
 
         return workManager.getJobInfo(request.id)
-    }
-
-    override fun startImmediateContactsBackup(user: User): LiveData<JobInfo?> {
-        val data = Data.Builder()
-            .putString(ContactsBackupWork.KEY_ACCOUNT, user.accountName)
-            .putBoolean(ContactsBackupWork.KEY_FORCE, true)
-            .build()
-
-        val request = oneTimeRequestBuilder(ContactsBackupWork::class, JOB_IMMEDIATE_CONTACTS_BACKUP, user)
-            .setInputData(data)
-            .build()
-
-        workManager.enqueueUniqueWork(JOB_IMMEDIATE_CONTACTS_BACKUP, ExistingWorkPolicy.KEEP, request)
-        return workManager.getJobInfo(request.id)
-    }
-
-    override fun startImmediateCalendarBackup(user: User): LiveData<JobInfo?> {
-        val data = Data.Builder()
-            .putString(CalendarBackupWork.ACCOUNT, user.accountName)
-            .putBoolean(CalendarBackupWork.FORCE, true)
-            .build()
-
-        val request = oneTimeRequestBuilder(CalendarBackupWork::class, JOB_IMMEDIATE_CALENDAR_BACKUP, user)
-            .setInputData(data)
-            .build()
-
-        workManager.enqueueUniqueWork(JOB_IMMEDIATE_CALENDAR_BACKUP, ExistingWorkPolicy.KEEP, request)
-        return workManager.getJobInfo(request.id)
-    }
-
-    override fun schedulePeriodicCalendarBackup(user: User) {
-        val data = Data.Builder()
-            .putString(CalendarBackupWork.ACCOUNT, user.accountName)
-            .putBoolean(CalendarBackupWork.FORCE, true)
-            .build()
-        val request = periodicRequestBuilder(
-            jobClass = CalendarBackupWork::class,
-            jobName = JOB_PERIODIC_CALENDAR_BACKUP,
-            intervalMins = PERIODIC_BACKUP_INTERVAL_MINUTES,
-            user = user
-        ).setInputData(data).build()
-
-        workManager.enqueueUniquePeriodicWork(JOB_PERIODIC_CALENDAR_BACKUP, ExistingPeriodicWorkPolicy.KEEP, request)
-    }
-
-    override fun cancelPeriodicCalendarBackup(user: User) {
-        workManager.cancelJob(JOB_PERIODIC_CALENDAR_BACKUP, user)
     }
 
     override fun startPeriodicallyOfflineOperation() {

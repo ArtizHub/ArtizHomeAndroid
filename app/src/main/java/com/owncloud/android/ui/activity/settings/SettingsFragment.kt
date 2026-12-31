@@ -18,7 +18,6 @@ import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.repository.ChangePasswordRepository
-import com.nextcloud.repository.ClientRepository
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.ui.activity.settings.categories.AboutSettingsCategory
@@ -52,9 +51,6 @@ class SettingsFragment :
     lateinit var clientFactory: ClientFactory
 
     @Inject
-    lateinit var clientRepository: ClientRepository
-
-    @Inject
     lateinit var changePasswordRepository: ChangePasswordRepository
 
     @Inject
@@ -75,11 +71,10 @@ class SettingsFragment :
         setPreferencesFromResource(R.xml.preferences, rootKey)
 
         val user = accountManager.user
-        val davX5Launcher = DavX5Launcher(this, user, clientRepository)
         val changePasswordLauncher = ChangePasswordLauncher(this, user, changePasswordRepository)
         appLockSettings = AppLockSettings(this, preferences, savedInstanceState)
         e2eCategory = E2ESettingsCategory(this, user, arbitraryDataProvider, connectivityService, clientFactory)
-        moreCategory = MoreSettingsCategory(this, viewThemeUtils, davX5Launcher, changePasswordLauncher)
+        moreCategory = MoreSettingsCategory(this, viewThemeUtils, changePasswordLauncher)
 
         val categories: List<SettingsCategory> = listOf(
             GeneralSettingsCategory(this, user, preferences, viewThemeUtils, appScope),
@@ -93,7 +88,6 @@ class SettingsFragment :
             DevSettingsCategory(this, viewThemeUtils)
         )
 
-        davX5Launcher.loadServerBaseUri()
         categories.forEach(SettingsCategory::setup)
         appLockSettings.showPasscodeDialogIfEnforceAppProtection()
     }

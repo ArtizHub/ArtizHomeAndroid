@@ -45,7 +45,6 @@ import com.nextcloud.utils.extensions.registerBroadcastReceiver
 import com.nextcloud.utils.mdm.MDMConfig
 import com.owncloud.android.authentication.GlobalPassCodeProtectionCallbacks
 import com.owncloud.android.authentication.PassCodeManager
-import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ReceiverFlag
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
@@ -56,7 +55,6 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.status.NextcloudVersion
 import com.owncloud.android.lib.resources.status.OwnCloudVersion
 import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
-import com.owncloud.android.ui.activity.ContactsPreferenceActivity
 import com.owncloud.android.utils.ConscryptInstaller
 import com.owncloud.android.utils.FilesSyncHelper
 import com.owncloud.android.utils.ReceiversHelper
@@ -120,9 +118,6 @@ open class MainApp :
 
     @Inject
     lateinit var viewThemeUtilsProvider: Provider<ViewThemeUtils>
-
-    @Inject
-    lateinit var arbitraryDataProvider: ArbitraryDataProvider
 
     @Inject
     lateinit var receiversHelper: ReceiversHelper
@@ -199,7 +194,6 @@ open class MainApp :
         backgroundJobManager.scheduleContentObserverJob()
 
         initSyncOperations()
-        initContactsBackup(arbitraryDataProvider, accountManager, backgroundJobManager)
         AppNotificationChannels.create(getAppContext())
         scheduleBackgroundJobs()
         UpdateCheckWorker.schedulePeriodicCheck(this)
@@ -419,22 +413,6 @@ open class MainApp :
         @JvmStatic
         val isClientBrandedPlus: Boolean
             get() = getAppContext().resources.getBoolean(R.bool.is_branded_plus_client)
-
-        @JvmStatic
-        fun initContactsBackup(
-            arbitraryDataProvider: ArbitraryDataProvider,
-            accountManager: UserAccountManager,
-            backgroundJobManager: BackgroundJobManager
-        ) {
-            accountManager.allUsers
-                .filter {
-                    arbitraryDataProvider.getBooleanValue(
-                        it,
-                        ContactsPreferenceActivity.PREFERENCE_CONTACTS_AUTOMATIC_BACKUP
-                    )
-                }
-                .forEach { backgroundJobManager.schedulePeriodicContactsBackup(it) }
-        }
 
         @JvmStatic
         fun string(@StringRes id: Int): String = getAppContext().getString(id)

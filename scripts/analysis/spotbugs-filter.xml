@@ -59,7 +59,6 @@
 	<Match>
 	    <Or>
 	        <Package name="~io\.noties\..*" />
-			<Package name="~thirdparties\.ezvcardAndroid\..*" />
 			<Package name="~com\.afollestad\.sectionedrecyclerview\..*" />
 			<Package name="~butterknife\..*" />
 			<Package name="~de\.cotech\..*" />

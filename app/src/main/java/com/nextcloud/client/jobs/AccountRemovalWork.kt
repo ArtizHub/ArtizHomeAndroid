@@ -37,7 +37,6 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.users.DeleteAppPasswordRemoteOperation
 import com.owncloud.android.lib.resources.users.RemoteWipeSuccessRemoteOperation
 import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
-import com.owncloud.android.ui.activity.ContactsPreferenceActivity
 import com.owncloud.android.ui.activity.ManageAccountsActivity
 import com.owncloud.android.ui.events.AccountRemovedEvent
 import com.owncloud.android.utils.EncryptionUtils
@@ -53,7 +52,6 @@ class AccountRemovalWork(
     params: WorkerParameters,
     private val uploadsStorageManager: UploadsStorageManager,
     private val userAccountManager: UserAccountManager,
-    private val backgroundJobManager: BackgroundJobManager,
     private val clock: Clock,
     private val eventBus: EventBus,
     private val preferences: AppPreferences,
@@ -80,16 +78,9 @@ class AccountRemovalWork(
         val remoteWipe = inputData.getBoolean(REMOTE_WIPE, false)
         val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
         val user = optionalUser.get()
-        backgroundJobManager.cancelPeriodicContactsBackup(user)
         val userRemoved = userAccountManager.removeUser(user)
         val storageManager = FileDataStorageManager(user, context.contentResolver)
 
-        // disable daily backup
-        arbitraryDataProvider.storeOrUpdateKeyValue(
-            user.accountName,
-            ContactsPreferenceActivity.PREFERENCE_CONTACTS_AUTOMATIC_BACKUP,
-            "false"
-        )
         // unregister push notifications
         unregisterPushNotifications(context, user, arbitraryDataProvider)
 

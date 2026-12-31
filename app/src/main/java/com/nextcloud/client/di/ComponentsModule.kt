@@ -53,7 +53,6 @@ import com.owncloud.android.syncadapter.FileSyncService
 import com.owncloud.android.ui.activity.AlbumsPickerActivity
 import com.owncloud.android.ui.activity.BaseActivity
 import com.owncloud.android.ui.activity.ConflictsResolveActivity
-import com.owncloud.android.ui.activity.ContactsPreferenceActivity
 import com.owncloud.android.ui.activity.CopyToClipboardActivity
 import com.owncloud.android.ui.activity.ErrorsWhileCopyingHandlerActivity
 import com.owncloud.android.ui.activity.ExternalSiteWebView
@@ -122,8 +121,6 @@ import com.owncloud.android.ui.fragment.albums.AlbumItemsFragment
 import com.owncloud.android.ui.fragment.albums.AlbumsFragment
 import com.owncloud.android.ui.fragment.albums.bottomsheet.AlbumSharingBottomSheet
 import com.owncloud.android.ui.fragment.autoUpload.AutoUploadFragment
-import com.owncloud.android.ui.fragment.contactsbackup.BackupFragment
-import com.owncloud.android.ui.fragment.contactsbackup.BackupListFragment
 import com.owncloud.android.ui.fragment.internalTwoWaySync.InternalTwoWaySyncFragment
 import com.owncloud.android.ui.fragment.localfilelist.LocalFileListFragment
 import com.owncloud.android.ui.fragment.notifications.NotificationsFragment
@@ -174,9 +171,6 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun conflictsResolveActivity(): ConflictsResolveActivity
-
-    @ContributesAndroidInjector
-    fun contactsPreferenceActivity(): ContactsPreferenceActivity
 
     @ContributesAndroidInjector
     fun copyToClipboardActivity(): CopyToClipboardActivity
@@ -290,13 +284,7 @@ internal interface ComponentsModule {
     fun chooseRichDocumentsTemplateDialogFragment(): ChooseRichDocumentsTemplateDialogFragment
 
     @ContributesAndroidInjector
-    fun contactsBackupFragment(): BackupFragment
-
-    @ContributesAndroidInjector
     fun previewImageFragment(): PreviewMediaFragment
-
-    @ContributesAndroidInjector
-    fun chooseContactListFragment(): BackupListFragment
 
     @ContributesAndroidInjector
     fun previewTextFragment(): PreviewTextFragment

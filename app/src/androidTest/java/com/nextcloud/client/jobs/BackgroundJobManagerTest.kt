@@ -12,7 +12,6 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.Observer
 import androidx.test.annotation.UiThreadTest
 import androidx.work.Data
-import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
@@ -20,20 +19,14 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.nextcloud.client.account.User
 import com.nextcloud.client.core.Clock
-import com.nextcloud.utils.extensions.toByteArray
-import com.owncloud.android.lib.common.utils.Log_OC
 import kotlinx.coroutines.flow.emptyFlow
-import org.apache.commons.io.FileUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.junit.runners.Suite
 import org.mockito.ArgumentMatcher
@@ -45,8 +38,6 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.io.File
-import java.io.IOException
 import java.util.Date
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -62,9 +53,6 @@ import java.util.concurrent.TimeoutException
 @Suite.SuiteClasses(
     BackgroundJobManagerTest.Manager::class,
     BackgroundJobManagerTest.ContentObserver::class,
-    BackgroundJobManagerTest.PeriodicContactsBackup::class,
-    BackgroundJobManagerTest.ImmediateContactsBackup::class,
-    BackgroundJobManagerTest.ImmediateContactsImport::class,
     BackgroundJobManagerTest.Tags::class
 )
 class BackgroundJobManagerTest {
@@ -222,168 +210,6 @@ class BackgroundJobManagerTest {
         @Test
         fun job_request_has_mandatory_tags() {
             assertHasRequiredTags(request.tags, BackgroundJobManagerImpl.JOB_CONTENT_OBSERVER)
-        }
-    }
-
-    class PeriodicContactsBackup : Fixture() {
-        private lateinit var request: PeriodicWorkRequest
-
-        @Before
-        fun setUp() {
-            val requestCaptor: KArgumentCaptor<PeriodicWorkRequest> = argumentCaptor()
-            backgroundJobManager.schedulePeriodicContactsBackup(user)
-            verify(workManager).enqueueUniquePeriodicWork(
-                any(),
-                any(),
-                requestCaptor.capture()
-            )
-            assertEquals(1, requestCaptor.allValues.size)
-            request = requestCaptor.firstValue
-        }
-
-        @Test
-        fun job_is_unique_for_user() {
-            verify(workManager).enqueueUniquePeriodicWork(
-                eq(BackgroundJobManagerImpl.JOB_PERIODIC_CONTACTS_BACKUP),
-                eq(ExistingPeriodicWorkPolicy.KEEP),
-                argThat(IsPeriodicWorkRequest())
-            )
-        }
-
-        @Test
-        fun job_request_has_mandatory_tags() {
-            assertHasRequiredTags(request.tags, BackgroundJobManagerImpl.JOB_PERIODIC_CONTACTS_BACKUP, user)
-        }
-    }
-
-    class ImmediateContactsBackup : Fixture() {
-
-        private lateinit var workInfo: MutableLiveData<WorkInfo>
-        private lateinit var jobInfo: LiveData<JobInfo?>
-        private lateinit var request: OneTimeWorkRequest
-
-        @Before
-        fun setUp() {
-            val requestCaptor: KArgumentCaptor<OneTimeWorkRequest> = argumentCaptor()
-            workInfo = MutableLiveData()
-            whenever(workManager.getWorkInfoByIdLiveData(any())).thenReturn(workInfo)
-            jobInfo = backgroundJobManager.startImmediateContactsBackup(user)
-            verify(workManager).enqueueUniqueWork(
-                any(),
-                any(),
-                requestCaptor.capture()
-            )
-            assertEquals(1, requestCaptor.allValues.size)
-            request = requestCaptor.firstValue
-        }
-
-        @Test
-        fun job_is_unique_for_user() {
-            verify(workManager).enqueueUniqueWork(
-                eq(BackgroundJobManagerImpl.JOB_IMMEDIATE_CONTACTS_BACKUP),
-                eq(ExistingWorkPolicy.KEEP),
-                argThat(IsOneTimeWorkRequest())
-            )
-        }
-
-        @Test
-        fun job_request_has_mandatory_tags() {
-            assertHasRequiredTags(request.tags, BackgroundJobManagerImpl.JOB_IMMEDIATE_CONTACTS_BACKUP, user)
-        }
-
-        @Test
-        @UiThreadTest
-        fun job_info_is_obtained_from_work_info() {
-            // GIVEN
-            //      work info is available
-            workInfo.value = buildWorkInfo(0)
-
-            // WHEN
-            //      job info has listener
-            jobInfo.observeForever {}
-
-            // THEN
-            //      converted value is available
-            assertNotNull(jobInfo.value)
-            assertEquals(workInfo.value?.id, jobInfo.value?.id)
-        }
-    }
-
-    class ImmediateContactsImport : Fixture() {
-
-        private lateinit var workInfo: MutableLiveData<WorkInfo>
-        private lateinit var jobInfo: LiveData<JobInfo?>
-        private lateinit var request: OneTimeWorkRequest
-
-        @get:Rule
-        var folder: TemporaryFolder = TemporaryFolder()
-
-        @Before
-        fun setUp() {
-            var selectedContactsFile: File? = null
-            try {
-                selectedContactsFile = folder.newFile("hashset_cache.txt")
-            } catch (_: IOException) {
-                Log_OC.e("ImmediateContactsImport", "error creating temporary test file in ")
-                fail("hashset_cache cannot be found")
-            }
-
-            if (selectedContactsFile == null) {
-                fail("hashset_cache cannot be found")
-            }
-
-            val requestCaptor: KArgumentCaptor<OneTimeWorkRequest> = argumentCaptor()
-            workInfo = MutableLiveData()
-            whenever(workManager.getWorkInfoByIdLiveData(any())).thenReturn(workInfo)
-
-            val selectedContacts = intArrayOf(1, 2, 3)
-            val contractsAsByteArray = selectedContacts.toByteArray()
-            FileUtils.writeByteArrayToFile(selectedContactsFile, contractsAsByteArray)
-
-            jobInfo = backgroundJobManager.startImmediateContactsImport(
-                contactsAccountName = "name",
-                contactsAccountType = "type",
-                vCardFilePath = "/path/to/vcard/file",
-                selectedContactsFilePath = selectedContactsFile!!.absolutePath
-            )
-            verify(workManager).enqueueUniqueWork(
-                any(),
-                any(),
-                requestCaptor.capture()
-            )
-            assertEquals(1, requestCaptor.allValues.size)
-            request = requestCaptor.firstValue
-        }
-
-        @Test
-        fun job_is_unique() {
-            verify(workManager).enqueueUniqueWork(
-                eq(BackgroundJobManagerImpl.JOB_IMMEDIATE_CONTACTS_IMPORT),
-                eq(ExistingWorkPolicy.KEEP),
-                argThat(IsOneTimeWorkRequest())
-            )
-        }
-
-        @Test
-        fun job_request_has_mandatory_tags() {
-            assertHasRequiredTags(request.tags, BackgroundJobManagerImpl.JOB_IMMEDIATE_CONTACTS_IMPORT)
-        }
-
-        @Test
-        @UiThreadTest
-        fun job_info_is_obtained_from_work_info() {
-            // GIVEN
-            //      work info is available
-            workInfo.value = buildWorkInfo(0)
-
-            // WHEN
-            //      job info has listener
-            jobInfo.observeForever {}
-
-            // THEN
-            //      converted value is available
-            assertNotNull(jobInfo.value)
-            assertEquals(workInfo.value?.id, jobInfo.value?.id)
         }
     }
 

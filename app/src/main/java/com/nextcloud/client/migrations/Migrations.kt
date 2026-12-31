@@ -10,8 +10,6 @@ import androidx.work.WorkManager
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.jobs.BackgroundJobManager
 import com.nextcloud.client.logger.Logger
-import com.owncloud.android.datamodel.ArbitraryDataProvider
-import com.owncloud.android.ui.activity.ContactsPreferenceActivity
 import javax.inject.Inject
 
 /**
@@ -22,7 +20,6 @@ class Migrations @Inject constructor(
     private val logger: Logger,
     private val userAccountManager: UserAccountManager,
     private val workManager: WorkManager,
-    private val arbitraryDataProvider: ArbitraryDataProvider,
     private val jobManager: BackgroundJobManager
 ) {
 
@@ -78,27 +75,6 @@ class Migrations @Inject constructor(
     }
 
     /**
-     * Periodic contacts backup job has been changed and should be restarted.
-     */
-    private fun restartContactsBackupJobs(s: Step) {
-        val users = userAccountManager.allUsers
-        if (users.isEmpty()) {
-            logger.i(TAG, "$s: no users to migrate")
-        } else {
-            users.forEach {
-                val backupEnabled = arbitraryDataProvider.getBooleanValue(
-                    it.accountName,
-                    ContactsPreferenceActivity.PREFERENCE_CONTACTS_AUTOMATIC_BACKUP
-                )
-                if (backupEnabled) {
-                    jobManager.schedulePeriodicContactsBackup(it)
-                }
-                logger.i(TAG, "$s: user = ${it.accountName}, backup enabled = $backupEnabled")
-            }
-        }
-    }
-
-    /**
      * List of migration steps. Those steps will be loaded and run by [MigrationsManager].
      *
      * If a migration should be run again (applicable to periodic job restarts), insert
@@ -110,7 +86,7 @@ class Migrations @Inject constructor(
         Step(0, "Migrate user id", false, this::migrateUserId),
         Step(1, "Migrate content observer job", false, this::migrateContentObserverJob),
         Step(2, "Restart contacts backup job", true, this::nop),
-        Step(3, "Restart contacts backup job", true, this::restartContactsBackupJobs)
+        Step(3, "Restart contacts backup job", true, this::nop)
     ).sortedBy { it.id }.apply {
         val uniqueIds = associateBy { it.id }.size
         if (uniqueIds != size) {

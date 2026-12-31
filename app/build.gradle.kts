@@ -513,7 +513,6 @@ dependencies {
     compileOnly(libs.annotations)
     implementation(libs.commons.io)
     implementation(libs.eventbus)
-    implementation(libs.ez.vcard)
     implementation(libs.bcpkix.jdk18on)
     implementation(libs.gson)
     implementation(libs.sectioned.recyclerview)
