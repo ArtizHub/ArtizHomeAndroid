@@ -16,8 +16,9 @@ import java.io.IOException
 class ChangePasswordOperation(private val userId: String, private val newPassword: String) {
 
     fun execute(client: NextcloudClient): ChangePasswordResult {
+        val url = buildUrl(client)
         val method = PutMethod(
-            buildUrl(client),
+            url,
             true,
             FormBody.Builder()
                 .add(PARAM_KEY, FIELD_PASSWORD)
@@ -25,15 +26,24 @@ class ChangePasswordOperation(private val userId: String, private val newPasswor
                 .build()
         )
 
+        Log_OC.d(TAG, "Sending password change request: PUT $url, new password length=${newPassword.length}")
+
         return try {
             val httpStatus = client.execute(method)
-            ChangePasswordResponseParser.parse(
-                httpStatus,
-                method.getResponseBodyAsString(),
-                method.getResponseHeader(HEADER_NOT_CONFIRMED)
+            val responseBody = method.getResponseBodyAsString()
+            val notConfirmedHeader = method.getResponseHeader(HEADER_NOT_CONFIRMED)
+
+            Log_OC.d(
+                TAG,
+                "Password change response: httpStatus=$httpStatus, " +
+                    "notConfirmedHeader=$notConfirmedHeader, body=${responseBody.take(MAX_LOGGED_BODY_LENGTH)}"
             )
+
+            val result = ChangePasswordResponseParser.parse(httpStatus, responseBody, notConfirmedHeader)
+            Log_OC.d(TAG, "Password change result: $result")
+            result
         } catch (e: IOException) {
-            Log_OC.e(TAG, "Changing password for user $userId failed", e)
+            Log_OC.e(TAG, "Password change request failed for user $userId", e)
             ChangePasswordResult.NetworkError
         } finally {
             method.releaseConnection()
@@ -44,7 +54,7 @@ class ChangePasswordOperation(private val userId: String, private val newPasswor
         "${client.baseUri}$USERS_PATH${Uri.encode(userId)}?$PARAM_FORMAT=$FORMAT_JSON"
 
     companion object {
-        private val TAG = ChangePasswordOperation::class.java.simpleName
+        private const val TAG = "ChangePassword"
         private const val USERS_PATH = "/ocs/v2.php/cloud/users/"
         private const val HEADER_NOT_CONFIRMED = "X-NC-Auth-NotConfirmed"
         private const val PARAM_KEY = "key"
@@ -52,5 +62,6 @@ class ChangePasswordOperation(private val userId: String, private val newPasswor
         private const val PARAM_FORMAT = "format"
         private const val FORMAT_JSON = "json"
         private const val FIELD_PASSWORD = "password"
+        private const val MAX_LOGGED_BODY_LENGTH = 500
     }
 }

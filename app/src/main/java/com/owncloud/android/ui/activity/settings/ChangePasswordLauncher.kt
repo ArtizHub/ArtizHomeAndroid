@@ -41,17 +41,20 @@ class ChangePasswordLauncher(
     suspend fun isPasswordChangeSupported(): Boolean = repository.isPasswordChangeSupported()
 
     fun launch() {
+        Log_OC.d(TAG, "Opening change password dialog")
         ChangePasswordDialogFragment()
-            .showIfAbsent(fragment.parentFragmentManager, ChangePasswordDialogFragment.TAG)
+            .showIfAbsent(fragment.parentFragmentManager, ChangePasswordDialogFragment.DIALOG_TAG)
     }
 
     private fun onPasswordChanged() {
+        Log_OC.d(TAG, "Password changed, checking stored credentials")
         SnackbarUtil.show(fragment, R.string.change_password_success)
 
         fragment.lifecycleScope.launch {
             val credentialsValid = withContext(Dispatchers.IO) {
                 credentialsUpdateHelper.areCurrentCredentialsValid(user)
             }
+            Log_OC.d(TAG, "Stored credentials valid after password change: $credentialsValid")
             if (!credentialsValid) {
                 requestCredentialsUpdate()
             }
@@ -61,6 +64,7 @@ class ChangePasswordLauncher(
     @Suppress("DEPRECATION")
     private suspend fun requestCredentialsUpdate() {
         val account = user.toPlatformAccount()
+        Log_OC.d(TAG, "Requesting credentials update for ${account.name}")
 
         try {
             withContext(Dispatchers.IO) { credentialsUpdateHelper.invalidateCredentials(account) }
@@ -71,6 +75,6 @@ class ChangePasswordLauncher(
     }
 
     companion object {
-        private const val TAG = "ChangePasswordLauncher"
+        private const val TAG = "ChangePassword"
     }
 }

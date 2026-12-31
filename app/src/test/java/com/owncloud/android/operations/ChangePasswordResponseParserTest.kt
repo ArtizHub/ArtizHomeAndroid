@@ -1,7 +1,7 @@
 /*
  * Nextcloud - Android Client
  *
- * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-FileCopyrightText: 2026 Your Name <your@email.com>
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package com.owncloud.android.operations
@@ -12,8 +12,22 @@ import org.junit.Test
 class ChangePasswordResponseParserTest {
 
     @Test
-    fun parseSuccessfulResponse() {
+    fun parseSuccessfulV2Response() {
+        val result = ChangePasswordResponseParser.parse(200, ocsResponse(200), null)
+
+        assertEquals(ChangePasswordResult.Success, result)
+    }
+
+    @Test
+    fun parseSuccessfulV1Response() {
         val result = ChangePasswordResponseParser.parse(200, ocsResponse(100), null)
+
+        assertEquals(ChangePasswordResult.Success, result)
+    }
+
+    @Test
+    fun parseSuccessfulResponseWithoutBody() {
+        val result = ChangePasswordResponseParser.parse(200, "", null)
 
         assertEquals(ChangePasswordResult.Success, result)
     }

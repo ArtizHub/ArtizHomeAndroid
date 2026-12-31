@@ -21,6 +21,7 @@ import com.nextcloud.client.di.Injectable
 import com.nextcloud.repository.ChangePasswordRepository
 import com.owncloud.android.R
 import com.owncloud.android.databinding.DialogChangePasswordBinding
+import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.operations.ChangePasswordResult
 import com.owncloud.android.ui.dialog.extensions.themeButtons
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -91,16 +92,19 @@ class ChangePasswordDialogFragment :
     private fun submit() {
         val error = validationError()
         if (error != null) {
+            Log_OC.d(TAG, "Password change not submitted: validation failed with $error")
             showError(getString(error.messageRes))
             return
         }
 
         val currentPassword = binding.currentPassword.text?.toString().orEmpty()
         val newPassword = binding.newPassword.text?.toString().orEmpty()
+        Log_OC.d(TAG, "Submitting password change: new password length=${newPassword.length}")
 
         setLoading(true)
         lifecycleScope.launch {
             val result = changePasswordRepository.changePassword(currentPassword, newPassword)
+            Log_OC.d(TAG, "Password change completed: $result")
             setLoading(false)
             onPasswordChangeResult(result)
         }
@@ -149,7 +153,8 @@ class ChangePasswordDialogFragment :
     }
 
     companion object {
-        const val TAG = "change_password_dialog"
+        private const val TAG = "ChangePassword"
+        const val DIALOG_TAG = "change_password_dialog"
         const val REQUEST_KEY = "change_password_request"
     }
 }
