@@ -37,9 +37,22 @@ class ChangePasswordRepository @Inject constructor(
             val client = clientRepository.getNextcloudClient() ?: return@withContext ChangePasswordResult.NetworkError
             val currentUser = fetchCurrentUserCapabilities(client)
                 ?: return@withContext ChangePasswordResult.NetworkError
+            val baseUri = client.baseUri
 
-            val passwordClient = createPasswordAuthClient(client.baseUri, currentUser.id, currentPassword)
-            ChangePasswordOperation(currentUser.id, newPassword).execute(passwordClient)
+            val passwordClient = createPasswordAuthClient(baseUri, currentUser.id, currentPassword)
+            val result = ChangePasswordOperation(currentUser.id, newPassword).execute(passwordClient)
+
+            if (result == ChangePasswordResult.WrongCurrentPassword || result == ChangePasswordResult.NetworkError) {
+                // The change can be applied even though the response was lost or a retried request
+                // authenticated with the password that had just been replaced.
+                val newPasswordAccepted = isPasswordAccepted(baseUri, currentUser.id, newPassword)
+                val currentPasswordAccepted = isPasswordAccepted(baseUri, currentUser.id, currentPassword)
+                if (newPasswordAccepted && !currentPasswordAccepted) {
+                    return@withContext ChangePasswordResult.Success
+                }
+            }
+
+            result
         }
 
     private fun fetchCurrentUserCapabilities(client: NextcloudClient): CurrentUserCapabilities? {
@@ -72,9 +85,23 @@ class ChangePasswordRepository @Inject constructor(
         )
     }.getOrNull()
 
-    private fun createPasswordAuthClient(baseUri: Uri, userId: String, currentPassword: String): NextcloudClient {
-        val credentials = OwnCloudBasicCredentials(userId, currentPassword).toOkHttpCredentials()
-        return OwnCloudClientFactory.createNextcloudClient(baseUri, userId, credentials, context, true)
+    private fun isPasswordAccepted(baseUri: Uri, userId: String, password: String): Boolean {
+        val client = createPasswordAuthClient(baseUri, userId, password)
+        return fetchCurrentUserCapabilities(client) != null
+    }
+
+    private fun createPasswordAuthClient(baseUri: Uri, userId: String, password: String): NextcloudClient {
+        val credentials = OwnCloudBasicCredentials(userId, password).toOkHttpCredentials()
+        val factoryClient = OwnCloudClientFactory.createNextcloudClient(baseUri, userId, credentials, context, false)
+
+        // A retried or redirected request would authenticate with the password that was just replaced
+        val noRetryClient = factoryClient.client.newBuilder()
+            .retryOnConnectionFailure(false)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+
+        return NextcloudClient(baseUri, userId, credentials, noRetryClient, context)
     }
 
     companion object {
