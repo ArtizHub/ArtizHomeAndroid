@@ -1,10 +1,14 @@
 package com.nextcloud.client.updater
 
 import android.Manifest
+import android.app.PendingIntent
 import android.content.Context
-import androidx.annotation.RequiresPermission
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -14,6 +18,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.ui.activity.SettingsActivity
 import java.util.concurrent.TimeUnit
 
 /**
@@ -51,7 +56,6 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
     }
 
-    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     private fun showUpdateAvailableNotification(version: String) {
         UpdateNotificationHelper.createNotificationChannel(applicationContext)
 
@@ -62,6 +66,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
             .setSmallIcon(R.drawable.notification_icon)
             .setContentTitle(applicationContext.getString(R.string.update_notification_available_title))
             .setContentText(applicationContext.getString(R.string.update_notification_available_content, version))
+            .setContentIntent(settingsIntent())
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -73,14 +78,31 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
             return
         }
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(
+                applicationContext,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            Log_OC.w(TAG, "the post notifications permission is missing, the update notification is not posted")
+            return
+        }
+
         notificationManager.notify(UPDATE_NOTIFICATION_ID, notification)
     }
+
+    private fun settingsIntent(): PendingIntent = PendingIntent.getActivity(
+        applicationContext,
+        SETTINGS_REQUEST_CODE,
+        Intent(applicationContext, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
 
     companion object {
         const val UNIQUE_WORK_NAME = "UpdateCheckWork"
 
         private const val TAG = "UpdateCheckWorker"
         private const val UPDATE_NOTIFICATION_ID = 4713
+        private const val SETTINGS_REQUEST_CODE = 4714
         private const val CHECK_INTERVAL_HOURS = 24L
 
         fun schedulePeriodicCheck(context: Context) {

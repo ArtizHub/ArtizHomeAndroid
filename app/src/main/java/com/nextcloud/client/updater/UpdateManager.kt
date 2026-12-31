@@ -15,13 +15,17 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.TimeUnit
 
 /**
  * Looks up the newest GitHub release of this app and downloads its APK.
  */
 class UpdateManager(private val context: Context) {
 
-    private val httpClient: OkHttpClient = OkHttpClient()
+    private val httpClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .build()
     private val gson: Gson = Gson()
 
     /**
@@ -51,8 +55,8 @@ class UpdateManager(private val context: Context) {
         return try {
             UpdateResult.Downloaded(version, downloadApk(apk, onProgress))
         } catch (e: Exception) {
-            Log_OC.e(TAG, "Downloading the update APK failed", e)
-            UpdateResult.Error(e.message ?: DOWNLOAD_FAILED)
+            Log_OC.e(TAG, "Downloading the update APK failed: ${e.javaClass.simpleName}: ${e.message}", e)
+            UpdateResult.Error(e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName)
         }
     }
 
@@ -74,11 +78,16 @@ class UpdateManager(private val context: Context) {
         val target = targetFile(asset)
         val request = Request.Builder().url(downloadUrl).build()
 
-        httpClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IOException("The APK download answered with HTTP ${response.code}")
+        try {
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw IOException("The APK download answered with HTTP ${response.code}")
+                }
+                transfer(response.body, target, asset.size, onProgress)
             }
-            transfer(response.body, target, asset.size, onProgress)
+        } catch (e: Exception) {
+            target.delete()
+            throw e
         }
         target
     }
@@ -225,8 +234,9 @@ class UpdateManager(private val context: Context) {
         private const val NO_PACKAGE_INFO_FLAGS = 0
         private const val MIN_PROGRESS = 0f
         private const val MAX_PROGRESS = 1f
+        private const val CONNECT_TIMEOUT_SECONDS = 30L
+        private const val READ_TIMEOUT_SECONDS = 60L
         private const val UNKNOWN_INSTALLED_VERSION = "The installed app version could not be determined"
         private const val RELEASE_CHECK_FAILED = "The latest release could not be loaded"
-        private const val DOWNLOAD_FAILED = "The update APK could not be downloaded"
     }
 }

@@ -33,7 +33,9 @@ import com.owncloud.android.ui.activity.settings.util.showIfAbsent
 import com.owncloud.android.ui.dialog.ThemeSelectionDialog
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class GeneralSettingsCategory(
     private val fragment: PreferenceFragmentCompat,
@@ -108,27 +110,35 @@ class GeneralSettingsCategory(
         val progressSnackbar = SnackbarUtil.showIndefinite(fragment, R.string.update_check_in_progress)
 
         migrationScope.launch {
-            SnackbarUtil.dismiss(progressSnackbar)
-
-            when (val result = updateManager.checkAndUpdate()) {
-                is UpdateResult.Downloaded -> {
-                    showUpdateAvailable(result.version, result.apkFile)
-                }
-
-                UpdateResult.UpToDate -> {
-                    SnackbarUtil.show(fragment, R.string.update_check_up_to_date)
-                }
-
-                UpdateResult.NoApkFound -> {
-                    SnackbarUtil.show(fragment, R.string.update_check_no_apk)
-                }
-
-                is UpdateResult.Error -> {
-                    SnackbarUtil.show(fragment, R.string.update_check_error, result.message)
-                }
-
-                is UpdateResult.UpdateAvailable -> Unit // checkAndUpdate() downloads before returning this
+            val result = updateManager.checkAndUpdate()
+            withContext(Dispatchers.Main) {
+                SnackbarUtil.dismiss(progressSnackbar)
+                showUpdateResult(result)
             }
+        }
+    }
+
+    private fun showUpdateResult(result: UpdateResult) {
+        if (!fragment.isAdded) return
+
+        when (result) {
+            is UpdateResult.Downloaded -> {
+                showUpdateAvailable(result.version, result.apkFile)
+            }
+
+            UpdateResult.UpToDate -> {
+                SnackbarUtil.show(fragment, R.string.update_check_up_to_date)
+            }
+
+            UpdateResult.NoApkFound -> {
+                SnackbarUtil.show(fragment, R.string.update_check_no_apk)
+            }
+
+            is UpdateResult.Error -> {
+                SnackbarUtil.show(fragment, R.string.update_check_error, result.message)
+            }
+
+            is UpdateResult.UpdateAvailable -> Unit // checkAndUpdate() downloads before returning this
         }
     }
 
