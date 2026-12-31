@@ -17,6 +17,7 @@ import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.client.preferences.AppPreferences
+import com.nextcloud.repository.ChangePasswordRepository
 import com.nextcloud.repository.ClientRepository
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
@@ -54,6 +55,9 @@ class SettingsFragment :
     lateinit var clientRepository: ClientRepository
 
     @Inject
+    lateinit var changePasswordRepository: ChangePasswordRepository
+
+    @Inject
     lateinit var viewThemeUtils: ViewThemeUtils
 
     @Inject
@@ -72,9 +76,10 @@ class SettingsFragment :
 
         val user = accountManager.user
         val davX5Launcher = DavX5Launcher(this, user, clientRepository)
+        val changePasswordLauncher = ChangePasswordLauncher(this, user, changePasswordRepository)
         appLockSettings = AppLockSettings(this, preferences, savedInstanceState)
         e2eCategory = E2ESettingsCategory(this, user, arbitraryDataProvider, connectivityService, clientFactory)
-        moreCategory = MoreSettingsCategory(this, viewThemeUtils, davX5Launcher)
+        moreCategory = MoreSettingsCategory(this, viewThemeUtils, davX5Launcher, changePasswordLauncher)
 
         val categories: List<SettingsCategory> = listOf(
             GeneralSettingsCategory(this, user, preferences, viewThemeUtils, appScope),

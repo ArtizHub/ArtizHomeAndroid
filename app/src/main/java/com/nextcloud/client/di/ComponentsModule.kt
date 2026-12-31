@@ -78,6 +78,7 @@ import com.owncloud.android.ui.activity.settings.SettingsFragment
 import com.owncloud.android.ui.dialog.AccountRemovalDialog
 import com.owncloud.android.ui.dialog.AppPassCodeDialog
 import com.owncloud.android.ui.dialog.AutoUploadPreferenceDialogFragment
+import com.owncloud.android.ui.dialog.ChangePasswordDialogFragment
 import com.owncloud.android.ui.dialog.ChooseRichDocumentsTemplateDialogFragment
 import com.owncloud.android.ui.dialog.ChooseTemplateDialogFragment
 import com.owncloud.android.ui.dialog.ConfirmationDialogFragment
@@ -428,6 +429,9 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun themeSelectionDialog(): ThemeSelectionDialog
+
+    @ContributesAndroidInjector
+    fun changePasswordDialogFragment(): ChangePasswordDialogFragment
 
     @ContributesAndroidInjector
     fun appPassCodeDialog(): AppPassCodeDialog

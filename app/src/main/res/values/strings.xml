@@ -1647,4 +1647,20 @@
     <string name="update_check_up_to_date">You are using the latest version</string>
     <string name="update_check_no_apk">The latest release does not provide an APK</string>
     <string name="update_check_error">Update check failed: %1$s</string>
+    <string name="prefs_change_password">Change password</string>
+    <string name="change_password_dialog_title">Change password</string>
+    <string name="change_password_current_password">Current password</string>
+    <string name="change_password_new_password">New password</string>
+    <string name="change_password_confirm_password">Confirm new password</string>
+    <string name="change_password_action">Change password</string>
+    <string name="change_password_success">Password changed</string>
+    <string name="change_password_error_empty">Fill in all fields</string>
+    <string name="change_password_error_mismatch">Passwords do not match</string>
+    <string name="change_password_error_too_long">Password is too long</string>
+    <string name="change_password_error_wrong_current_password">Could not sign in with the current password</string>
+    <string name="change_password_error_password_policy">The password does not meet the password requirements. Try a longer or more complex password.</string>
+    <string name="change_password_error_not_supported">Changing the password is not supported by this account</string>
+    <string name="change_password_error_confirmation_required">Password confirmation is required. Please try again.</string>
+    <string name="change_password_error_network">An error occurred during connection to the server</string>
+    <string name="change_password_error_unknown">Could not change the password</string>
 </resources>

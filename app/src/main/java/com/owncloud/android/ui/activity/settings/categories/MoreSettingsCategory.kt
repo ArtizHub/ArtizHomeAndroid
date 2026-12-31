@@ -8,6 +8,7 @@ package com.owncloud.android.ui.activity.settings.categories
 
 import android.content.Intent
 import androidx.annotation.BoolRes
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
@@ -21,6 +22,7 @@ import com.owncloud.android.lib.common.ExternalLink
 import com.owncloud.android.lib.common.ExternalLinkType
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.ContactsPreferenceActivity
+import com.owncloud.android.ui.activity.settings.ChangePasswordLauncher
 import com.owncloud.android.ui.activity.settings.DavX5Launcher
 import com.owncloud.android.ui.activity.settings.util.bindOrRemove
 import com.owncloud.android.ui.activity.settings.util.findThemedCategory
@@ -28,11 +30,13 @@ import com.owncloud.android.ui.activity.settings.util.setOnClickAction
 import com.owncloud.android.ui.activity.settings.util.startExternalSiteWebView
 import com.owncloud.android.utils.MimeType
 import com.owncloud.android.utils.theme.ViewThemeUtils
+import kotlinx.coroutines.launch
 
 class MoreSettingsCategory(
     private val fragment: PreferenceFragmentCompat,
     private val viewThemeUtils: ViewThemeUtils,
-    private val davX5Launcher: DavX5Launcher
+    private val davX5Launcher: DavX5Launcher,
+    private val changePasswordLauncher: ChangePasswordLauncher
 ) : SettingsCategory {
 
     private val activity = fragment.requireActivity()
@@ -47,6 +51,7 @@ class MoreSettingsCategory(
         ) { launchDavX5Login() }
 
         setupBackupPreference()
+        setupChangePasswordPreference(category)
 
         category.bindOrRemove(fragment.findPreference<Preference>(HELP_KEY), isEnabled(R.bool.help_enabled)) {
             IntentUtil.startLinkIntent(activity, R.string.url_help)
@@ -96,6 +101,21 @@ class MoreSettingsCategory(
         backup.setOnClickAction { ContactsPreferenceActivity.startActivityWithoutSidebar(activity) }
     }
 
+    private fun setupChangePasswordPreference(category: PreferenceCategory) {
+        val preference = fragment.findPreference<Preference>(CHANGE_PASSWORD_KEY) ?: return
+        preference.isVisible = false
+
+        fragment.lifecycleScope.launch {
+            if (!changePasswordLauncher.isPasswordChangeSupported()) {
+                category.removePreference(preference)
+                return@launch
+            }
+
+            preference.isVisible = true
+            preference.setOnClickAction { changePasswordLauncher.launch() }
+        }
+    }
+
     private fun recommendApp() {
         val appName = activity.getString(R.string.app_name)
         val downloadUrls = activity.getString(
@@ -139,6 +159,7 @@ class MoreSettingsCategory(
         private const val CATEGORY_KEY = "more"
         private const val CALENDAR_CONTACTS_KEY = "calendar_contacts"
         private const val BACKUP_KEY = "backup"
+        private const val CHANGE_PASSWORD_KEY = "change_password"
         private const val HELP_KEY = "help"
         private const val RECOMMEND_KEY = "recommend"
         private const val LOGGER_KEY = "logger"
