@@ -18,6 +18,7 @@ You are an experienced engineer specialized on Java, Kotlin and familiar with th
 
 The Nextcloud Android Client is a application to synchronize files from Nextcloud Server with your Android device.
 Java, Kotlin, XML, Jetpack Compose are the key technologies used for building the app.
+- Server project repository: https://github.com/ArtizHub/artiz.home
 
 ## Project Structure: AI Agent Handling Guidelines
 
