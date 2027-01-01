@@ -14,6 +14,7 @@ import android.content.Context;
 
 import com.owncloud.android.authentication.server.AuthenticatorUrlUtils;
 import com.owncloud.android.lib.common.OwnCloudClient;
+import com.owncloud.android.lib.common.accounts.AccountUtils;
 import com.owncloud.android.lib.common.operations.RemoteOperation;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode;
@@ -21,6 +22,10 @@ import com.owncloud.android.lib.common.utils.Log_OC;
 import com.owncloud.android.lib.resources.status.GetStatusRemoteOperation;
 import com.owncloud.android.lib.resources.status.OwnCloudVersion;
 import com.owncloud.android.operations.DetectAuthenticationMethodOperation.AuthenticationMethod;
+
+import org.apache.commons.httpclient.HttpStatus;
+import org.apache.commons.httpclient.methods.GetMethod;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -33,6 +38,7 @@ import java.util.Locale;
 public class GetServerInfoOperation extends RemoteOperation {
 
     private static final String TAG = GetServerInfoOperation.class.getSimpleName();
+    private static final String PRODUCT_NAME_NODE = "productname";
 
     private String mUrl;
     private Context mContext;
@@ -72,6 +78,7 @@ public class GetServerInfoOperation extends RemoteOperation {
             mResultData.hasExtendedSupport = (boolean) result.getData().get(1);
             mResultData.mIsSslConn = result.getCode() == ResultCode.OK_SSL;
             mResultData.mBaseUrl = normalizeProtocolPrefix(mUrl, mResultData.mIsSslConn);
+            mResultData.mProductName = fetchProductName(client, mResultData.mBaseUrl);
             RemoteOperationResult detectAuthResult = detectAuthorizationMethod(client);
 
             // third: merge results
@@ -107,6 +114,26 @@ public class GetServerInfoOperation extends RemoteOperation {
         return url;
     }
 
+    private String fetchProductName(OwnCloudClient client, String baseUrl) {
+        GetMethod get = null;
+        try {
+            get = new GetMethod(baseUrl + AccountUtils.STATUS_PATH);
+            int status = client.executeMethod(get);
+            if (status != HttpStatus.SC_OK) {
+                Log_OC.w(TAG, "Fetching the server product name failed with HTTP " + status);
+                return null;
+            }
+            return new JSONObject(get.getResponseBodyAsString()).optString(PRODUCT_NAME_NODE);
+        } catch (Exception e) {
+            Log_OC.w(TAG, "Fetching the server product name failed: " + e.getMessage());
+            return null;
+        } finally {
+            if (get != null) {
+                get.releaseConnection();
+            }
+        }
+    }
+
 
     public static class ServerInfo {
         public OwnCloudVersion mVersion;
@@ -114,6 +141,7 @@ public class GetServerInfoOperation extends RemoteOperation {
         public String mBaseUrl = "";
         public AuthenticationMethod mAuthMethod = AuthenticationMethod.UNKNOWN;
         public boolean mIsSslConn;
+        public String mProductName;
     }
 
 }

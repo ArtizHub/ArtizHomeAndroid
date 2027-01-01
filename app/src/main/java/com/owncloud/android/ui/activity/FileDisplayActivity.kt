@@ -479,6 +479,7 @@ class FileDisplayActivity :
         val isOutdated = CapabilityUtils.checkOutdatedWarning(
             resources,
             currentUser.server.version,
+            currentUser.server.productName,
             capability.extendedSupport.isTrue,
             capability.hasValidSubscription.isTrue
         )

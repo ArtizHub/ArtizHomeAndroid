@@ -7,6 +7,7 @@
  */
 package com.owncloud.android.utils.theme
 
+import com.nextcloud.client.account.ServerProduct
 import com.owncloud.android.AbstractIT
 import com.owncloud.android.lib.resources.status.NextcloudVersion
 import com.owncloud.android.lib.resources.status.OwnCloudVersion
@@ -40,6 +41,22 @@ class CapabilityUtilsIT : AbstractIT() {
         assertFalse(test(OwnCloudVersion.nextcloud_20, true))
     }
 
-    private fun test(version: OwnCloudVersion, hasValidSubscription: Boolean = false): Boolean =
-        CapabilityUtils.checkOutdatedWarning(targetContext.resources, version, false, hasValidSubscription)
+    @Test
+    fun checkOutdatedWarningForArtizhomeServer() {
+        assertTrue(test(OwnCloudVersion("1.0.9"), productName = ServerProduct.ARTIZHOME))
+        assertFalse(test(OwnCloudVersion("1.1.0"), productName = ServerProduct.ARTIZHOME))
+        assertFalse(test(OwnCloudVersion("1.2.0"), productName = ServerProduct.ARTIZHOME))
+    }
+
+    private fun test(
+        version: OwnCloudVersion,
+        hasValidSubscription: Boolean = false,
+        productName: String? = null
+    ): Boolean = CapabilityUtils.checkOutdatedWarning(
+        targetContext.resources,
+        version,
+        productName,
+        false,
+        hasValidSubscription
+    )
 }

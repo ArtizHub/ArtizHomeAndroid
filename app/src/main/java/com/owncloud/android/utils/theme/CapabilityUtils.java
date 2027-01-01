@@ -12,13 +12,15 @@ import android.accounts.Account;
 import android.content.Context;
 import android.content.res.Resources;
 
+import com.nextcloud.client.account.ServerOutdatedChecker;
 import com.nextcloud.client.account.User;
 import com.nextcloud.client.account.UserAccountManagerImpl;
-import com.owncloud.android.MainApp;
 import com.owncloud.android.R;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.lib.resources.status.OCCapability;
 import com.owncloud.android.lib.resources.status.OwnCloudVersion;
+
+import androidx.annotation.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -81,11 +83,10 @@ public final class CapabilityUtils {
 
     public static boolean checkOutdatedWarning(Resources resources,
                                                OwnCloudVersion version,
+                                               @Nullable String serverProductName,
                                                boolean hasExtendedSupport,
                                                boolean hasValidSubscription) {
         return resources.getBoolean(R.bool.show_outdated_server_warning) &&
-            (MainApp.OUTDATED_SERVER_VERSION.isSameMajorVersion(version) ||
-                version.isOlderThan(MainApp.OUTDATED_SERVER_VERSION))
-            && !hasExtendedSupport && !hasValidSubscription;
+            ServerOutdatedChecker.isOutdated(version, serverProductName, hasExtendedSupport, hasValidSubscription);
     }
 }

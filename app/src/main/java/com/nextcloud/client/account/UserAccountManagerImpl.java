@@ -240,10 +240,12 @@ public class UserAccountManagerImpl implements UserAccountManager {
         }
         URI serverUri = URI.create(serverAddressStr); // TODO: validate
 
+        String productName = accountManager.getUserData(account, ServerProduct.ACCOUNT_DATA_KEY);
+
         return new RegisteredUser(
             account,
             ownCloudAccount,
-            new Server(serverUri, serverVersion)
+            new Server(serverUri, serverVersion, productName)
         );
     }
 

@@ -13,6 +13,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.preference.PreferenceManager
 import androidx.core.content.edit
+import com.nextcloud.client.account.ServerProduct
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.utils.extensions.buildAccount
 import com.owncloud.android.lib.common.OwnCloudAccount
@@ -85,6 +86,9 @@ class AuthenticatorAccountStore(
     private fun storeUserData(account: Account, serverInfo: ServerInfo, userInfo: UserInfo) {
         platformAccountManager.run {
             setUserData(account, AccountUtils.Constants.KEY_OC_VERSION, serverInfo.mVersion.version)
+            serverInfo.mProductName?.takeIf { it.isNotBlank() }?.let {
+                setUserData(account, ServerProduct.ACCOUNT_DATA_KEY, it)
+            }
             setUserData(account, AccountUtils.Constants.KEY_OC_BASE_URL, serverInfo.mBaseUrl)
             setUserData(account, AccountUtils.Constants.KEY_DISPLAY_NAME, userInfo.displayName)
             setUserData(account, AccountUtils.Constants.KEY_USER_ID, userInfo.id)

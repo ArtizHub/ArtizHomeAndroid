@@ -234,6 +234,7 @@ open class AuthenticatorActivity :
         outState.putBoolean(KEY_IS_SSL_CONN, serverInfo.mIsSslConn)
         outState.putString(KEY_HOST_URL_TEXT, serverInfo.mBaseUrl)
         serverInfo.mVersion?.let { outState.putString(KEY_OC_VERSION, it.version) }
+        serverInfo.mProductName?.let { outState.putString(KEY_SERVER_PRODUCT_NAME, it) }
         outState.putString(KEY_SERVER_AUTH_METHOD, serverInfo.mAuthMethod.name)
         outState.putBoolean(KEY_AUTH_IS_FIRST_ATTEMPT_TAG, isFirstAuthAttempt)
         loginFlow.pendingAuthObjectJson?.let { outState.putString(KEY_LOGIN_FLOW_AUTH_OBJECT, it) }
@@ -513,6 +514,7 @@ open class AuthenticatorActivity :
         serverInfo.mIsSslConn = savedInstanceState.getBoolean(KEY_IS_SSL_CONN)
         serverInfo.mBaseUrl = savedInstanceState.getString(KEY_HOST_URL_TEXT)
         savedInstanceState.getString(KEY_OC_VERSION)?.let { serverInfo.mVersion = OwnCloudVersion(it) }
+        savedInstanceState.getString(KEY_SERVER_PRODUCT_NAME)?.let { serverInfo.mProductName = it }
         serverInfo.mAuthMethod = AuthenticationMethod.valueOf(savedInstanceState.getString(KEY_SERVER_AUTH_METHOD)!!)
     }
 
@@ -1267,6 +1269,7 @@ open class AuthenticatorActivity :
 
         private const val KEY_HOST_URL_TEXT = "HOST_URL_TEXT"
         private const val KEY_OC_VERSION = "OC_VERSION"
+        private const val KEY_SERVER_PRODUCT_NAME = "SERVER_PRODUCT_NAME"
         private const val KEY_SERVER_STATUS_TEXT = "SERVER_STATUS_TEXT"
         private const val KEY_SERVER_STATUS_ICON = "SERVER_STATUS_ICON"
         private const val KEY_IS_SSL_CONN = "IS_SSL_CONN"

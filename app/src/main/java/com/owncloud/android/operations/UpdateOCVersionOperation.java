@@ -13,6 +13,7 @@ package com.owncloud.android.operations;
 import android.accounts.AccountManager;
 import android.content.Context;
 
+import com.nextcloud.client.account.ServerProduct;
 import com.nextcloud.client.account.User;
 import com.owncloud.android.lib.common.OwnCloudClient;
 import com.owncloud.android.lib.common.accounts.AccountUtils.Constants;
@@ -35,6 +36,7 @@ public class UpdateOCVersionOperation extends RemoteOperation {
     private static final String TAG = UpdateOCVersionOperation.class.getSimpleName();
 
     private static final String STATUS_PATH = "/status.php";
+    private static final String PRODUCT_NAME_NODE = "productname";
 
     private final User user;
     private Context mContext;
@@ -74,6 +76,14 @@ public class UpdateOCVersionOperation extends RemoteOperation {
                         mOwnCloudVersion = new OwnCloudVersion(version);
                         if (mOwnCloudVersion.isVersionValid()) {
                             accountMngr.setUserData(user.toPlatformAccount(), Constants.KEY_OC_VERSION, mOwnCloudVersion.getVersion());
+                            String productName = json.optString(PRODUCT_NAME_NODE);
+                            if (!productName.isEmpty()) {
+                                accountMngr.setUserData(
+                                    user.toPlatformAccount(),
+                                    ServerProduct.ACCOUNT_DATA_KEY,
+                                    productName
+                                );
+                            }
                             Log_OC.d(TAG, "Got new OC version " + mOwnCloudVersion);
 
                             result = new RemoteOperationResult(ResultCode.OK);

@@ -16,11 +16,12 @@ import java.net.URI
  * This object provides all information necessary to interact
  * with backend server.
  */
-data class Server(val uri: URI, val version: OwnCloudVersion) : Parcelable {
+data class Server(val uri: URI, val version: OwnCloudVersion, val productName: String? = null) : Parcelable {
 
     constructor(source: Parcel) : this(
         source.readSerializable() as URI,
-        source.readParcelable<Parcelable>(OwnCloudVersion::class.java.classLoader) as OwnCloudVersion
+        source.readParcelable<Parcelable>(OwnCloudVersion::class.java.classLoader) as OwnCloudVersion,
+        source.readString()
     )
 
     override fun describeContents() = 0
@@ -28,6 +29,7 @@ data class Server(val uri: URI, val version: OwnCloudVersion) : Parcelable {
     override fun writeToParcel(dest: Parcel, flags: Int) = with(dest) {
         writeSerializable(uri)
         writeParcelable(version, 0)
+        writeString(productName)
     }
 
     companion object {
