@@ -16,6 +16,7 @@ import android.content.Context;
 import android.text.TextUtils;
 import android.text.format.Formatter;
 
+import com.nextcloud.client.account.ServerProduct;
 import com.nextcloud.client.account.User;
 import com.nextcloud.client.device.PowerManagementService;
 import com.nextcloud.client.jobs.upload.FileUploadHelper;
@@ -474,7 +475,8 @@ public class UploadFileOperation extends SyncOperation {
         // Nextcloud 32+ creates missing parent folders on PUT, but not for chunked uploads.
         // After server implement this check should be removed: https://github.com/nextcloud/server/issues/57875
         final boolean serverCreatesParentFolders =
-            getCapabilities().getVersion().isNewerOrEqual(NextcloudVersion.nextcloud_32) &&
+            !ServerProduct.isArtizhome(getUser().getServer().getProductName()) &&
+                getCapabilities().getVersion().isNewerOrEqual(NextcloudVersion.nextcloud_32) &&
                 !isChunkedUpload(localFile.length());
         if (!serverCreatesParentFolders) {
             final boolean isResumingEncryptedUpload = (mFolderUnlockToken != null && !mFolderUnlockToken.isEmpty());

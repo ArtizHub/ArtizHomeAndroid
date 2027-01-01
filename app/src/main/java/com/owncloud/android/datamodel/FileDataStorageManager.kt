@@ -27,6 +27,7 @@ import android.provider.MediaStore
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import com.nextcloud.android.lib.resources.files.FileDownloadLimit
+import com.nextcloud.client.account.CapabilityVersionNormalizer
 import com.nextcloud.client.account.User
 import com.nextcloud.client.database.NextcloudDatabase
 import com.nextcloud.client.database.dao.CapabilityDao
@@ -1642,9 +1643,15 @@ class FileDataStorageManager private constructor(
         return E2EVersionHelper.getMaxCompatibleE2EEVersion(serverE2EEVersion)
     }
 
-    fun getCapability(user: User): OCCapability = getCapability(user.accountName)
+    fun getCapability(user: User): OCCapability = normalizeCapabilityVersion(getCapability(user.accountName), user)
 
-    fun getCapability(accountName: String): OCCapability = capabilityDao.getByAccountName(accountName).toOCCapability()
+    fun getCapability(accountName: String): OCCapability =
+        normalizeCapabilityVersion(capabilityDao.getByAccountName(accountName).toOCCapability(), user)
+
+    private fun normalizeCapabilityVersion(capability: OCCapability, user: User): OCCapability {
+        CapabilityVersionNormalizer.normalize(capability, user.server.productName)
+        return capability
+    }
 
     fun capabilityExistsForAccount(accountName: String): Boolean = capabilityDao.getByAccountName(accountName) != null
     // endregion
