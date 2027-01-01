@@ -175,6 +175,7 @@ android {
 
     androidResources {
         generateLocaleConfig = true
+        localeFilters += listOf("en", "ru")
         additionalParameters += listOf("--preferred-density", "xxxhdpi")
     }
 
