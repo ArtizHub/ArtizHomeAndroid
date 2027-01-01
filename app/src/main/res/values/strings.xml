@@ -179,6 +179,10 @@
     <string name="prefs_all_files_access_summary">Allow the app to access and manage all files on your device</string>
 
     <string name="prefs_imprint">Imprint</string>
+    <string name="prefs_language_title">App language</string>
+    <string name="prefs_value_language_system">Follow system</string>
+    <string name="prefs_value_language_english">English</string>
+    <string name="prefs_value_language_russian">Русский</string>
     <string name="prefs_value_theme_light">Light</string>
     <string name="prefs_value_theme_dark">Dark</string>
     <string name="prefs_value_theme_system">Follow system</string>

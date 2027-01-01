@@ -876,6 +876,10 @@
     <string name="prefs_lock_none">Не использовать</string>
     <string name="prefs_lock_title">Защита входа в приложение</string>
     <string name="prefs_lock_using_device_credentials">Системная защитная блокировка</string>
+    <string name="prefs_language_title">Язык приложения</string>
+    <string name="prefs_value_language_system">Как в системе</string>
+    <string name="prefs_value_language_english">English</string>
+    <string name="prefs_value_language_russian">Русский</string>
     <string name="prefs_lock_using_passcode">Блокировка кодом</string>
     <string name="prefs_manage_accounts">Управление учётными записями</string>
     <string name="prefs_recommend">Посоветовать другу</string>

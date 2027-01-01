@@ -22,6 +22,10 @@
             android:key="darkMode"
             android:summary="%s" />
         <Preference
+            android:title="@string/prefs_language_title"
+            android:key="language"
+            android:summary="%s" />
+        <Preference
             android:title="@string/prefs_check_for_updates"
             android:key="check_for_updates"
             android:summary="@string/prefs_check_for_updates_summary" />

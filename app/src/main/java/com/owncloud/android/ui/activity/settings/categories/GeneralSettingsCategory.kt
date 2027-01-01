@@ -12,6 +12,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
 import com.nextcloud.client.account.User
+import com.nextcloud.client.preferences.AppLanguage
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.client.preferences.DarkMode
@@ -30,6 +31,7 @@ import com.owncloud.android.ui.activity.settings.storage.migration.model.Storage
 import com.owncloud.android.ui.activity.settings.util.findThemedCategory
 import com.owncloud.android.ui.activity.settings.util.setOnClickAction
 import com.owncloud.android.ui.activity.settings.util.showIfAbsent
+import com.owncloud.android.ui.dialog.LanguageSelectionDialog
 import com.owncloud.android.ui.dialog.ThemeSelectionDialog
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.CoroutineScope
@@ -64,6 +66,10 @@ class GeneralSettingsCategory(
         fragmentManager.setFragmentResultListener(ThemeSelectionDialog.REQUEST_KEY, fragment) { _, result ->
             result.getString(ThemeSelectionDialog.RESULT_DARK_MODE)?.let(::onThemeSelected)
         }
+
+        fragmentManager.setFragmentResultListener(LanguageSelectionDialog.REQUEST_KEY, fragment) { _, result ->
+            result.getString(LanguageSelectionDialog.RESULT_LANGUAGE)?.let(::onLanguageSelected)
+        }
     }
 
     override fun setup() {
@@ -77,6 +83,7 @@ class GeneralSettingsCategory(
         }
 
         setupThemePreference()
+        setupLanguagePreference()
         setupUpdateCheckPreference()
     }
 
@@ -94,6 +101,15 @@ class GeneralSettingsCategory(
 
         themePreference.setOnClickAction {
             ThemeSelectionDialog().showIfAbsent(fragment.childFragmentManager, ThemeSelectionDialog.TAG)
+        }
+    }
+
+    private fun setupLanguagePreference() {
+        val languagePreference = fragment.findPreference<Preference>(LANGUAGE_KEY) ?: return
+        languagePreference.setSummary(AppLanguage.current().summaryResId)
+
+        languagePreference.setOnClickAction {
+            LanguageSelectionDialog().showIfAbsent(fragment.childFragmentManager, LanguageSelectionDialog.TAG)
         }
     }
 
@@ -172,6 +188,12 @@ class GeneralSettingsCategory(
         fragment.findPreference<Preference>(DARK_MODE_KEY)?.setSummary(mode.summaryResId)
     }
 
+    private fun onLanguageSelected(languageValue: String) {
+        val language = AppLanguage.entries.firstOrNull { it.name == languageValue } ?: AppLanguage.SYSTEM
+
+        fragment.findPreference<Preference>(LANGUAGE_KEY)?.setSummary(language.summaryResId)
+    }
+
     private fun readStoragePath(): String {
         val defaultPath = activity.applicationContext.filesDir.absolutePath
 
@@ -189,6 +211,7 @@ class GeneralSettingsCategory(
         private const val TAG = "GeneralSettingsCategory"
         private const val CATEGORY_KEY = "general"
         private const val DARK_MODE_KEY = "darkMode"
+        private const val LANGUAGE_KEY = "language"
         private const val CHECK_FOR_UPDATES_KEY = "check_for_updates"
     }
 }

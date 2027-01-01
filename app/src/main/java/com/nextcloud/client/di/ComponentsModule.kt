@@ -85,6 +85,7 @@ import com.owncloud.android.ui.dialog.CreateAlbumDialogFragment
 import com.owncloud.android.ui.dialog.CreateFolderDialogFragment
 import com.owncloud.android.ui.dialog.ExpirationDatePickerDialogFragment
 import com.owncloud.android.ui.dialog.IndeterminateProgressDialog
+import com.owncloud.android.ui.dialog.LanguageSelectionDialog
 import com.owncloud.android.ui.dialog.LoadingDialog
 import com.owncloud.android.ui.dialog.LocalStoragePathPickerDialogFragment
 import com.owncloud.android.ui.dialog.MultipleAccountsDialog
@@ -417,6 +418,9 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun themeSelectionDialog(): ThemeSelectionDialog
+
+    @ContributesAndroidInjector
+    fun languageSelectionDialog(): LanguageSelectionDialog
 
     @ContributesAndroidInjector
     fun changePasswordDialogFragment(): ChangePasswordDialogFragment
