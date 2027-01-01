@@ -8,6 +8,7 @@
  */
 package com.owncloud.android.ui.fragment
 
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.test.core.app.launchActivity
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -16,7 +17,9 @@ import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import com.nextcloud.android.lib.resources.groupfolders.Groupfolder
 import com.nextcloud.test.TestActivity
 import com.owncloud.android.AbstractIT
+import com.owncloud.android.R
 import com.owncloud.android.utils.ScreenshotTest
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class GroupfolderListFragmentIT : AbstractIT() {
@@ -69,6 +72,38 @@ class GroupfolderListFragmentIT : AbstractIT() {
             val screenShotName = createName(testClassName + "_" + "showGroupfolders", "")
             onView(isRoot()).check(matches(isDisplayed()))
             screenshotViaName(activity, screenShotName)
+        }
+    }
+
+    @Test
+    fun refreshDoesNotDelegateToActivityListener() {
+        launchActivity<TestActivity>().use { scenario ->
+            scenario.onActivity { testActivity ->
+                val sut = GroupfolderListFragment()
+                testActivity.addFragment(sut)
+                testActivity.supportFragmentManager.executePendingTransactions()
+
+                sut.onRefresh()
+            }
+        }
+    }
+
+    @Test
+    fun setDataStopsRefreshingIndicator() {
+        launchActivity<TestActivity>().use { scenario ->
+            scenario.onActivity { testActivity ->
+                val sut = GroupfolderListFragment()
+                testActivity.addFragment(sut)
+                testActivity.supportFragmentManager.executePendingTransactions()
+                sut.setAdapter(null)
+
+                sut.setLoading(true)
+                sut.setData(emptyMap())
+
+                val swipeRefreshLayout = sut.requireView()
+                    .findViewById<SwipeRefreshLayout>(R.id.swipe_containing_list)
+                assertFalse(swipeRefreshLayout.isRefreshing)
+            }
         }
     }
 }

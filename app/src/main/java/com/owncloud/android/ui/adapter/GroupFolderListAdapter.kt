@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.nextcloud.android.lib.resources.groupfolders.Groupfolder
+import com.nextcloud.utils.extensions.normalizedPath
 import com.owncloud.android.R
 import com.owncloud.android.databinding.ListItemBinding
 import com.owncloud.android.ui.adapter.filelist.item.FileItemViewHolder
@@ -50,7 +51,8 @@ class GroupFolderListAdapter(
         val groupFolder = list[position]
         val listHolder = holder as FileItemViewHolder
 
-        val file = File("/" + groupFolder.mountPoint)
+        val path = groupFolder.normalizedPath()
+        val file = File(path)
 
         listHolder.apply {
             filename.text = file.name
@@ -65,7 +67,7 @@ class GroupFolderListAdapter(
 
             val folderIcon = getFolderIcon()
             thumbnail.setImageDrawable(folderIcon)
-            itemLayout.setOnClickListener { groupFolderListInterface.onFolderClick(groupFolder.mountPoint) }
+            itemLayout.setOnClickListener { groupFolderListInterface.onFolderClick(path) }
         }
     }
 }
