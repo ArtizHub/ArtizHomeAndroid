@@ -44,7 +44,8 @@ class CapabilityUtilsIT : AbstractIT() {
     @Test
     fun checkOutdatedWarningForArtizhomeServer() {
         assertTrue(test(OwnCloudVersion("1.0.9"), productName = ServerProduct.ARTIZHOME))
-        assertFalse(test(OwnCloudVersion("1.1.0"), productName = ServerProduct.ARTIZHOME))
+        assertTrue(test(OwnCloudVersion("1.1.0"), productName = ServerProduct.ARTIZHOME))
+        assertFalse(test(OwnCloudVersion("1.1.1"), productName = ServerProduct.ARTIZHOME))
         assertFalse(test(OwnCloudVersion("1.2.0"), productName = ServerProduct.ARTIZHOME))
     }
 

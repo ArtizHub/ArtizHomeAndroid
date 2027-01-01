@@ -1,7 +1,7 @@
 /*
  * Nextcloud - Android Client
  *
- * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-FileCopyrightText: 2027 Your Name <your@email.com>
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package com.nextcloud.client.account
@@ -15,20 +15,22 @@ import org.junit.Test
 class ServerOutdatedCheckerTest {
 
     @Test
-    fun `artizhome server older than 1_1_0 is outdated`() {
+    fun `artizhome server older than 1_1_1 is outdated`() {
         assertTrue(isOutdated(OwnCloudVersion("1.0.9"), ServerProduct.ARTIZHOME))
+        assertTrue(isOutdated(OwnCloudVersion("1.1.0"), ServerProduct.ARTIZHOME))
+        assertTrue(isOutdated(OwnCloudVersion("1.1.0.9"), ServerProduct.ARTIZHOME))
     }
 
     @Test
-    fun `artizhome server 1_1_0 or newer is up to date`() {
-        assertFalse(isOutdated(OwnCloudVersion("1.1.0"), ServerProduct.ARTIZHOME))
-        assertFalse(isOutdated(OwnCloudVersion("1.1.0.0"), ServerProduct.ARTIZHOME))
+    fun `artizhome server 1_1_1 or newer is up to date`() {
+        assertFalse(isOutdated(OwnCloudVersion("1.1.1"), ServerProduct.ARTIZHOME))
+        assertFalse(isOutdated(OwnCloudVersion("1.1.1.0"), ServerProduct.ARTIZHOME))
         assertFalse(isOutdated(OwnCloudVersion("1.2.0"), ServerProduct.ARTIZHOME))
     }
 
     @Test
     fun `artizhome product name is matched case insensitively`() {
-        assertFalse(isOutdated(OwnCloudVersion("1.1.0"), "Artizhome"))
+        assertFalse(isOutdated(OwnCloudVersion("1.1.1"), "Artizhome"))
         assertTrue(isOutdated(OwnCloudVersion("1.0.0"), " ARTIZHOME "))
     }
 

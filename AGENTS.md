@@ -118,6 +118,25 @@ Get `OwnCloudClient` and `NextcloudClient` instances from `ClientRepository` (`c
 
 The `com.nextcloud.utils.extensions` package contains helper extensions organized by type (e.g., `FileExtensions.kt`, `StringExtensions.kt`, `ViewExtensions.kt`). Create focused extension files rather than putting multiple types in one file.
 
+## Server Version Support
+
+Artizhome servers report their own versioning (e.g. `1.1.0`), while Nextcloud servers report their own release numbers (e.g. `31.0.0`). The client therefore keeps separate thresholds:
+
+- `MainApp.ARTIZHOME_OUTDATED_SERVER_VERSION` (`app/src/main/java/com/owncloud/android/MainApp.kt`) — the lowest Artizhome server version the client supports. An Artizhome server older than this is treated as outdated: `FileDisplayActivity.showOutdatedServerWarningIfNeeded()` calls `CapabilityUtils.checkOutdatedWarning()`, which delegates to `ServerOutdatedChecker.isOutdated()`. The check is skipped when the server reports extended support or the user has a valid subscription.
+- `MainApp.OUTDATED_SERVER_VERSION` — the Nextcloud threshold, compared the same way for servers whose `productname` is not `artizhome`.
+- `MainApp.MINIMUM_SUPPORTED_SERVER_VERSION` — the Nextcloud version assumed when an account has no stored server version (`UserAccountManagerImpl`, `MockUser`, `AnonymousUser`).
+- `MainApp.ARTIZHOME_NEXTCLOUD_EQUIVALENT_VERSION` — the Nextcloud version whose API the current Artizhome server implements. `CapabilityVersionNormalizer` replaces the reported Artizhome version with it before capability checks, so an Artizhome server is treated as that Nextcloud release.
+
+### Raising the minimum supported server version
+
+1. Change the threshold in `MainApp.kt`: `ARTIZHOME_OUTDATED_SERVER_VERSION` for Artizhome (for example `OwnCloudVersion("1.1.0")` → `OwnCloudVersion("1.1.1")`), or `OUTDATED_SERVER_VERSION` for Nextcloud. Update `MINIMUM_SUPPORTED_SERVER_VERSION` only when the fallback version must follow.
+2. Check `ARTIZHOME_NEXTCLOUD_EQUIVALENT_VERSION`: if the new minimum release changes the Nextcloud API it implements, bump it as well and review `CapabilityVersionNormalizerTest`.
+3. Update the version boundary tests so the previous minimum is now asserted outdated and the new minimum is asserted up to date:
+   - `ServerOutdatedCheckerTest` (unit) — rename the tests that contain the version and adjust the boundary assertions.
+   - `CapabilityUtilsIT.checkOutdatedWarningForArtizhomeServer` (instrumented) for Artizhome, or `CapabilityUtilsIT.checkOutdatedWarning` for Nextcloud.
+4. Review the code paths gated by the dropped versions (capability checks, `OwnCloudVersion` comparisons) and remove support for versions that are no longer allowed.
+5. Verify on live servers of the old and the new version that the outdated snackbar appears for the old one and stays hidden for the new one, and state the new minimum in the PR description.
+
 ## Testing
 
 ### Unit Tests (`./app/src/test/`)

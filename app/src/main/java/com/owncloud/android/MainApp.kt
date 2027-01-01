@@ -385,7 +385,7 @@ open class MainApp :
         val OUTDATED_SERVER_VERSION: OwnCloudVersion = NextcloudVersion.nextcloud_30
 
         @JvmField
-        val ARTIZHOME_OUTDATED_SERVER_VERSION: OwnCloudVersion = OwnCloudVersion("1.1.0")
+        val ARTIZHOME_OUTDATED_SERVER_VERSION: OwnCloudVersion = OwnCloudVersion("1.1.1")
 
         @JvmField
         val ARTIZHOME_NEXTCLOUD_EQUIVALENT_VERSION: OwnCloudVersion = NextcloudVersion.nextcloud_32
