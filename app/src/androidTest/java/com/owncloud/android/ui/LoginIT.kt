@@ -12,9 +12,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.espresso.action.ViewActions
 import androidx.test.espresso.matcher.ViewMatchers
-import androidx.test.espresso.web.sugar.Web
-import androidx.test.espresso.web.webdriver.DriverAtoms
-import androidx.test.espresso.web.webdriver.Locator
 import androidx.test.filters.LargeTest
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
@@ -57,57 +54,11 @@ class LoginIT : AbstractIT() {
     @Flaky("Login no longer uses an in-app WebView, so espresso-web (Espresso.onWebView) cannot drive it. ")
     fun login() {
         val arguments = InstrumentationRegistry.getArguments()
-        val baseUrl = arguments.getString("TEST_SERVER_URL")!!
         val loginName = arguments.getString("TEST_SERVER_USERNAME")!!
         val password = arguments.getString("TEST_SERVER_PASSWORD")!!
-        Espresso.onView(ViewMatchers.withId(R.id.login)).perform(ViewActions.click())
-        Espresso.onView(ViewMatchers.withId(R.id.host_url_input)).perform(ViewActions.typeText(baseUrl))
-        Espresso.onView(ViewMatchers.withId(R.id.host_url_input)).perform(ViewActions.typeTextIntoFocusedView("\n"))
-        Thread.sleep(3000)
-        Web.onWebView().forceJavascriptEnabled()
-
-        // click on login
-        try {
-            // NC 25+
-            Web.onWebView()
-                .withElement(DriverAtoms.findElement(Locator.XPATH, "//form[@id='login-form']/input[@type='submit']"))
-                .perform(DriverAtoms.webClick())
-        } catch (_: RuntimeException) {
-            // NC < 25
-            Web.onWebView()
-                .withElement(DriverAtoms.findElement(Locator.XPATH, "//p[@id='redirect-link']/a"))
-                .perform(DriverAtoms.webClick())
-        }
-
-        // username
-        Web.onWebView()
-            .withElement(DriverAtoms.findElement(Locator.XPATH, "//input[@id='user']"))
-            .perform(DriverAtoms.webKeys(loginName))
-
-        // password
-        Web.onWebView()
-            .withElement(DriverAtoms.findElement(Locator.XPATH, "//input[@id='password']"))
-            .perform(DriverAtoms.webKeys(password))
-
-        // click login
-        try {
-            // NC 25+
-            Web.onWebView()
-                .withElement(DriverAtoms.findElement(Locator.XPATH, "//button[@type='submit']"))
-                .perform(DriverAtoms.webClick())
-        } catch (_: RuntimeException) {
-            // NC < 25
-            Web.onWebView()
-                .withElement(DriverAtoms.findElement(Locator.XPATH, "//input[@type='submit']"))
-                .perform(DriverAtoms.webClick())
-        }
-
-        Thread.sleep(2000)
-
-        // grant access
-        Web.onWebView()
-            .withElement(DriverAtoms.findElement(Locator.XPATH, "//input[@type='submit']"))
-            .perform(DriverAtoms.webClick())
+        Espresso.onView(ViewMatchers.withId(R.id.username_input)).perform(ViewActions.typeText(loginName))
+        Espresso.onView(ViewMatchers.withId(R.id.password_input)).perform(ViewActions.typeText(password))
+        Espresso.onView(ViewMatchers.withId(R.id.login_button)).perform(ViewActions.click())
         Thread.sleep((5 * 1000).toLong())
 
         // check for account
@@ -118,10 +69,6 @@ class LoginIT : AbstractIT() {
 
         // account.name is loginName@baseUrl (without protocol)
         Assert.assertEquals(loginName, account.name.split("@".toRegex()).toTypedArray()[0])
-        Assert.assertEquals(
-            baseUrl.split("//".toRegex()).toTypedArray()[1],
-            account.name.split("@".toRegex()).toTypedArray()[1]
-        )
     }
 
     companion object {

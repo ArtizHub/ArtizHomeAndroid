@@ -104,7 +104,6 @@
 
     <!--    [{\"name\":\"name1\",\"url\":\"url\"},{\"name\":\"name2\",\"url\":\"url1\"}]-->
     <string name="enforce_servers" translatable="false">[{\"name\":\"artizhome\",\"url\":\"https://artizhome.ru\"}]</string>
-    <string name="suggested_server" translatable="false"></string>
 
     
     <!-- Files becomes Home -->

@@ -24,7 +24,7 @@ import androidx.test.core.app.ActivityScenario;
 public class AuthenticatorActivityIT extends AbstractIT {
     private final String testClassName = "com.nextcloud.client.AuthenticatorActivityIT";
 
-    private static final String URL = "cloud.nextcloud.com";
+    private static final String LOGIN_NAME = "user";
 
     @Rule
     public final TestRule permissionRule = GrantStoragePermissionRule.grant();
@@ -34,8 +34,8 @@ public class AuthenticatorActivityIT extends AbstractIT {
     public void login() {
         try (ActivityScenario<AuthenticatorActivity> scenario = ActivityScenario.launch(AuthenticatorActivity.class)) {
             scenario.onActivity(sut -> onIdleSync(() -> {
-                ((TextView) sut.findViewById(R.id.host_url_input)).setText(URL);
-                sut.runOnUiThread(() -> sut.getAccountSetupBinding().hostUrlInput.clearFocus());
+                ((TextView) sut.findViewById(R.id.username_input)).setText(LOGIN_NAME);
+                sut.runOnUiThread(() -> sut.getAccountSetupBinding().usernameInput.clearFocus());
                 String screenShotName = createName(testClassName + "_" + "login", "");
                 screenshotViaName(sut, screenShotName);
             }));

@@ -30,9 +30,6 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.webkit.CookieManager
-import android.webkit.URLUtil
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.TextView
 import android.widget.TextView.OnEditorActionListener
 import androidx.activity.addCallback
@@ -416,27 +413,29 @@ open class AuthenticatorActivity :
     private fun initServerUrlLogin(savedInstanceState: Bundle?) {
         val binding = inflateAccountSetupLayout()
         initOverallUi(binding)
-
-        if (getString(R.string.enforce_servers).isEmpty()) {
-            initAuthorizationUi(binding, savedInstanceState)
-        } else {
-            showEnforcedServers(binding)
-        }
-
+        initAuthorizationUi(binding, savedInstanceState)
         initServerInfo(savedInstanceState)
-        restorePendingLoginFlow(savedInstanceState)
+
+        if (savedInstanceState == null) {
+            enforcedServerUrl()?.let {
+                serverInfo.mBaseUrl = it
+                serverInfo.mIsSslConn = it.startsWith(HTTPS_PROTOCOL)
+                isServerCheckPendingServiceBinding = true
+            }
+        }
     }
 
-    private fun initOverallUi(binding: AccountSetupBinding) {
-        binding.hostUrlContainer.setEndIconOnClickListener { checkServerFromInput() }
-        binding.hostUrlInputHelperText.text =
-            getString(R.string.login_url_helper_text, getString(R.string.app_name))
+    private fun enforcedServerUrl(): String? =
+        EnforcedServerPolicy.primaryServer(getString(R.string.enforce_servers))?.url
 
-        viewThemeUtils.platform.colorTextView(binding.hostUrlInputHelperText, ColorRole.ON_PRIMARY)
+    private fun initOverallUi(binding: AccountSetupBinding) {
         viewThemeUtils.platform.colorTextView(binding.serverStatusText, ColorRole.ON_PRIMARY)
         viewThemeUtils.platform.colorTextView(binding.authStatusText, ColorRole.ON_PRIMARY)
-        viewThemeUtils.material.colorTextInputLayout(binding.hostUrlContainer, ColorRole.ON_PRIMARY)
-        viewThemeUtils.platform.colorEditTextOnPrimary(binding.hostUrlInput)
+        viewThemeUtils.material.colorTextInputLayout(binding.usernameContainer, ColorRole.ON_PRIMARY)
+        viewThemeUtils.material.colorTextInputLayout(binding.passwordContainer, ColorRole.ON_PRIMARY)
+        viewThemeUtils.platform.colorEditTextOnPrimary(binding.usernameInput)
+        viewThemeUtils.platform.colorEditTextOnPrimary(binding.passwordInput)
+        viewThemeUtils.material.colorMaterialButtonFilledOnPrimary(binding.loginButton)
 
         if (!deviceInfo.hasCamera(this)) {
             binding.scanQr.visibility = View.GONE
@@ -454,37 +453,11 @@ open class AuthenticatorActivity :
 
         showAuthStatus()
 
-        binding.hostUrlInput.imeOptions = EditorInfo.IME_ACTION_NEXT
-        binding.hostUrlInput.setOnEditorActionListener(this)
-    }
-
-    private fun showEnforcedServers(binding: AccountSetupBinding) {
-        showAuthStatus()
-        binding.hostUrlFrame.visibility = View.GONE
-        binding.hostUrlInputHelperText.visibility = View.GONE
-        binding.serversSpinner.visibility = View.VISIBLE
-
-        val enforcedServers = EnforcedServerPolicy.parse(getString(R.string.enforce_servers))
-        val serverUrls = listOf(EMPTY_STRING) + enforcedServers.map { it.url }
-
-        binding.serversSpinner.adapter = ArrayAdapter<String>(this, R.layout.enforced_servers_spinner).apply {
-            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            add(getString(R.string.please_select_a_server))
-            enforcedServers.forEach { add(it.name) }
-        }
-
-        binding.serversSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val url = serverUrls[position]
-                if (!URLUtil.isValidUrl(url)) {
-                    return
-                }
-                accountSetupBinding?.hostUrlInput?.setText(url)
-                checkServerFromInput()
-            }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-        }
+        binding.usernameInput.imeOptions = EditorInfo.IME_ACTION_NEXT
+        binding.usernameInput.setOnEditorActionListener(this)
+        binding.passwordInput.imeOptions = EditorInfo.IME_ACTION_DONE
+        binding.passwordInput.setOnEditorActionListener(this)
+        binding.loginButton.setOnClickListener { submitLoginForm() }
     }
 
     private fun initServerInfo(savedInstanceState: Bundle?) {
@@ -536,7 +509,6 @@ open class AuthenticatorActivity :
     // endregion
 
     // region LoginFlow
-    private var isRedirectedToTheDefaultBrowser = false
     private var isServerCheckPendingServiceBinding = false
 
     private val lifecycleEventObserver = LifecycleEventObserver { _, event ->
@@ -604,7 +576,6 @@ open class AuthenticatorActivity :
                 "Login flow v2: credentials received for ${loginUrlInfo.server}, valid=${loginFlow.isCompleted}"
             )
 
-            accountSetupBinding?.hostUrlInput?.setText(EMPTY_STRING)
             applyLoginCredentials(loginUrlInfo)
         } catch (e: Exception) {
             Log_OC.e(TAG, "Login flow v2: poll response parsing failed: ${e.javaClass.simpleName}")
@@ -685,7 +656,6 @@ open class AuthenticatorActivity :
                 return
             }
 
-            accountSetupBinding?.hostUrlInput?.setText(EMPTY_STRING)
             applyLoginCredentials(loginUrlInfo)
         } catch (e: Exception) {
             Log_OC.e(TAG, "Login data could not be parsed: ${e.javaClass.simpleName}")
@@ -697,17 +667,9 @@ open class AuthenticatorActivity :
     // endregion
 
     // region Server check
-    private fun checkServerFromInput() {
-        loginFlow.isCompleted = false
-        isRedirectedToTheDefaultBrowser = false
-        checkOcServer()
-    }
-
     @SuppressFBWarnings("NP")
     private fun checkOcServer() {
-        val binding = accountSetupBinding
-        val hostUrl = binding?.hostUrlInput?.text?.toString()
-        var uri: String = if (hostUrl.isNullOrEmpty()) serverInfo.mBaseUrl else hostUrl.trim { it <= ' ' }
+        var uri: String = serverInfo.mBaseUrl.trim { it <= ' ' }
 
         serverInfo = ServerInfo()
 
@@ -715,17 +677,13 @@ open class AuthenticatorActivity :
             return
         }
 
-        if (binding != null) {
+        if (accountSetupBinding != null) {
             uri = stripIndexPhpOrAppsFiles(uri)
-            binding.hostUrlInput.setText(uri)
-        }
-
-        uri = toAsciiDomainOrKeep(normalizeSchemeOrKeep(uri))
-
-        if (binding != null) {
             serverStatus = AuthenticatorStatus(R.drawable.progress_small, getString(R.string.auth_testing_connection))
             showServerStatus()
         }
+
+        uri = toAsciiDomainOrKeep(normalizeSchemeOrKeep(uri))
 
         queueServerInfoCheck(uri)
     }
@@ -775,6 +733,10 @@ open class AuthenticatorActivity :
         waitingForOpId = NO_PENDING_OPERATION
 
         if (result.isSuccess) {
+            if (accountSetupBinding != null) {
+                updateServerStatus(result)
+                showServerStatus()
+            }
             onServerInfoReceived(result.data[0] as ServerInfo)
         } else {
             Log_OC.e(TAG, "Server check: failed, code=${result.code}, ${result.logMessage}")
@@ -794,22 +756,7 @@ open class AuthenticatorActivity :
         val credentials = viewModel.credentials
         if (credentials != null && credentials.loginName.isNotEmpty() && credentials.appPassword.isNotEmpty()) {
             checkBasicAuthorization(credentials.loginName, credentials.appPassword)
-            return
         }
-
-        inflateWebViewLayout()
-
-        if (loginFlow.isCompleted) {
-            return
-        }
-
-        if (isRedirectedToTheDefaultBrowser) {
-            initLoginInfoView()
-            return
-        }
-
-        anonymouslyPostLoginRequest(serverInfo.mBaseUrl + WEB_LOGIN)
-        isRedirectedToTheDefaultBrowser = true
     }
 
     private fun showUntrustedCertDialog(result: RemoteOperationResult<*>) {
@@ -831,11 +778,7 @@ open class AuthenticatorActivity :
 
     // region Status
     private val isHostUrlPlainHttp: Boolean
-        get() = accountSetupBinding?.hostUrlInput?.text
-            ?.toString()
-            ?.trim { it <= ' ' }
-            ?.lowercase()
-            ?.startsWith(HTTP_PROTOCOL) == true
+        get() = serverInfo.mBaseUrl.trim { it <= ' ' }.lowercase().startsWith(HTTP_PROTOCOL)
 
     private fun updateServerStatus(result: RemoteOperationResult<*>) {
         serverStatus = statusMapper.forServerCheck(result, isHostUrlPlainHttp)
@@ -843,8 +786,9 @@ open class AuthenticatorActivity :
 
     private fun updateAuthStatus(result: RemoteOperationResult<*>) {
         authStatus = statusMapper.forAuthentication(result, isHostUrlPlainHttp, showWebViewLoginUrl, authStatus.text)
+        showAuthStatus()
 
-        if (!showWebViewLoginUrl && statusMapper.isFatalAuthenticationError(result)) {
+        if (accountSetupBinding == null && !showWebViewLoginUrl && statusMapper.isFatalAuthenticationError(result)) {
             SnackbarUtil.show(this, authStatus.text)
             finish()
         }
@@ -889,6 +833,21 @@ open class AuthenticatorActivity :
     // endregion
 
     // region Credentials
+    private fun submitLoginForm() {
+        val binding = accountSetupBinding ?: return
+        val loginName = binding.usernameInput.text?.toString()?.trim().orEmpty()
+        val password = binding.passwordInput.text?.toString().orEmpty()
+        if (loginName.isEmpty() || password.isEmpty()) {
+            authStatus = AuthenticatorStatus(R.drawable.ic_alert, getString(R.string.auth_credentials_empty))
+            showAuthStatus()
+            return
+        }
+
+        val server = serverInfo.mBaseUrl.ifEmpty { enforcedServerUrl().orEmpty() }
+        applyLoginCredentials(LoginUrlInfo(server, loginName, password))
+        checkOcServer()
+    }
+
     private fun checkBasicAuthorization(loginName: String, appPassword: String) {
         val credentials = OwnCloudCredentialsFactory.newBasicCredentials(loginName, appPassword)
         accessRootFolder(credentials)
@@ -949,8 +908,7 @@ open class AuthenticatorActivity :
 
         val binding = inflateAccountSetupLayout()
         initOverallUi(binding)
-        binding.hostUrlInput.setText(serverInfo.mBaseUrl)
-        binding.serverStatusText.visibility = View.GONE
+        initAuthorizationUi(binding, null)
         showAuthStatus()
     }
 
@@ -974,6 +932,7 @@ open class AuthenticatorActivity :
         } else {
             SnackbarUtil.show(this, R.string.auth_access_failed, result.getLogMessage(this))
             updateAuthStatus(result)
+            accountSetupBinding?.passwordInput?.text?.clear()
         }
 
         resetWebViewCredentials()
@@ -1194,9 +1153,11 @@ open class AuthenticatorActivity :
      * Called when the 'action' button in an IME is pressed ('enter' in software keyboard).
      */
     override fun onEditorAction(inputField: TextView?, actionId: Int, event: KeyEvent?): Boolean {
-        val isConfirmAction = actionId == EditorInfo.IME_ACTION_NEXT || actionId == EditorInfo.IME_NULL
-        if (isConfirmAction && inputField != null && inputField == accountSetupBinding?.hostUrlInput) {
-            checkServerFromInput()
+        val isConfirmAction = actionId == EditorInfo.IME_ACTION_DONE ||
+            actionId == EditorInfo.IME_ACTION_NEXT ||
+            actionId == EditorInfo.IME_NULL
+        if (isConfirmAction && inputField != null && inputField == accountSetupBinding?.passwordInput) {
+            submitLoginForm()
         }
         return false // always return false to grant that the software keyboard is hidden anyway
     }
@@ -1302,7 +1263,6 @@ open class AuthenticatorActivity :
         const val HTTPS_PROTOCOL: String = "https://"
         const val HTTP_PROTOCOL: String = "http://"
 
-        const val EMPTY_STRING: String = ""
         const val REQUEST_CODE_FIRST_RUN: Int = 102
     }
 }

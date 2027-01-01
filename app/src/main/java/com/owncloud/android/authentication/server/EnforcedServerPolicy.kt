@@ -15,6 +15,9 @@ object EnforcedServerPolicy {
     fun parse(enforcedServersJson: String): List<EnforcedServer> =
         gson.fromJson(enforcedServersJson, object : TypeToken<List<EnforcedServer>>() {}.type)
 
+    fun primaryServer(enforcedServersJson: String): EnforcedServer? =
+        if (enforcedServersJson.isEmpty()) null else parse(enforcedServersJson).firstOrNull()
+
     fun isAllowed(server: String, webViewLoginUrl: String, enforcedServersJson: String): Boolean {
         if (webViewLoginUrl.isNotEmpty() && webViewLoginUrl.startsWith(server)) {
             return true

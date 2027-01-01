@@ -41,65 +41,66 @@
             android:orientation="vertical"
             android:padding="@dimen/standard_half_padding">
 
-            <FrameLayout
-                android:id="@+id/host_url_frame"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/host_url_container"
-                    style="@style/Widget.App.Login.TextInputLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/auth_host_url"
-                    android:theme="@style/TextInputLayoutLogin"
-                    app:endIconContentDescription="@string/test_server_button"
-                    app:endIconDrawable="@drawable/arrow_right"
-                    app:endIconMode="custom"
-                    app:endIconTint="@color/login_text_color">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/host_url_input"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="top"
-                        android:inputType="textUri|textNoSuggestions|textEmailAddress"
-                        android:text="@string/suggested_server"
-                        android:lines="1"
-                        android:minLines="1"
-                        android:paddingStart="@dimen/standard_padding"
-                        android:paddingEnd="@dimen/alternate_padding_right"
-                        android:scrollbars="vertical"
-                        android:textColor="@color/login_text_color">
-
-                        <requestFocus />
-
-                    </com.google.android.material.textfield.TextInputEditText>
-
-                </com.google.android.material.textfield.TextInputLayout>
-            </FrameLayout>
-
-            <Spinner
-                android:id="@+id/servers_spinner"
-                android:layout_width="wrap_content"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:foregroundTint="#FFFFFF"
-                android:spinnerMode="dialog"
-                android:textColor="@color/white_helper_text"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/host_url_input_helper_text"
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/username_container"
+                style="@style/Widget.App.Login.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:lineSpacingMultiplier="1.2"
-                android:paddingStart="@dimen/standard_padding"
-                android:paddingTop="@dimen/standard_quarter_padding"
-                android:paddingEnd="@dimen/standard_half_padding"
-                android:paddingBottom="@dimen/standard_eight_padding"
-                android:text="@string/login_url_helper_text"
-                android:textColor="@color/white_helper_text" />
+                android:hint="@string/username"
+                android:theme="@style/TextInputLayoutLogin">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/username_input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="text|textNoSuggestions"
+                    android:lines="1"
+                    android:minLines="1"
+                    android:imeOptions="actionNext"
+                    android:paddingStart="@dimen/standard_padding"
+                    android:paddingEnd="@dimen/alternate_padding_right"
+                    android:textColor="@color/login_text_color">
+
+                    <requestFocus />
+
+                </com.google.android.material.textfield.TextInputEditText>
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/password_container"
+                style="@style/Widget.App.Login.TextInputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/standard_half_padding"
+                android:hint="@string/hint_password"
+                android:theme="@style/TextInputLayoutLogin"
+                app:endIconMode="password_toggle"
+                app:endIconTint="@color/login_text_color">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/password_input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
+                    android:inputType="textPassword"
+                    android:lines="1"
+                    android:minLines="1"
+                    android:paddingStart="@dimen/standard_padding"
+                    android:paddingEnd="@dimen/alternate_padding_right"
+                    android:textColor="@color/login_text_color" />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/login_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/standard_padding"
+                android:text="@string/login"
+                android:textStyle="bold"
+                android:theme="@style/Button.Login"
+                app:cornerRadius="@dimen/button_corner_radius" />
 
             <TextView
                 android:id="@+id/server_status_text"
