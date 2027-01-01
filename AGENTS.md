@@ -30,7 +30,7 @@ Java, Kotlin, XML, Jetpack Compose are the key technologies used for building th
 - `./app/src/main/java/com/nextcloud/client/assistant/` AI features (Assistant screen, chat, conversations, translations)
 - `./app/src/test/` Unit tests (small, isolated tests without Android SDK)
 - `./app/src/androidTest/` Instrumented tests (require Android SDK)
-- `./app/src/main/res/values/` Translations. Only update `./app/src/main/res/values/strings.xml`. Do not modify any other translation files or folders. Ignore all `values-*` directories (e.g., `values-es`, `values-fr`).
+- `./app/src/main/res/values/` Translations. Only update `./app/src/main/res/values/strings.xml` and `./app/src/main/res/values-ru/strings.xml`. Every added or changed string must get a matching Russian translation in `values-ru/strings.xml`, and Russian translations of removed strings must be removed as well. Do not modify any other translation files or folders. Ignore all other `values-*` directories (e.g., `values-es`, `values-fr`).
 - `./.claude/skills/` Reusable agent skills. Each subdirectory is one skill with a `SKILL.md` entry point plus `references/` and `assets/`.
 
 ## Agent Skills
