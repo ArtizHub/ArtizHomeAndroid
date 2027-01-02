@@ -385,6 +385,9 @@
     <string name="drawer_item_favorites">Избранное</string>
     <string name="drawer_item_gallery">Медиа</string>
     <string name="drawer_item_groupfolders">Командные папки</string>
+    <string name="groupfolder_quota">%1$s из %2$s</string>
+    <string name="groupfolder_quota_unlimited">%1$s (без лимита)</string>
+    <string name="groupfolder_quota_no_space">Загрузка запрещена</string>
     <string name="drawer_item_home">Главная</string>
     <string name="drawer_item_notifications">Уведомления</string>
     <string name="drawer_item_on_device">На устройстве</string>

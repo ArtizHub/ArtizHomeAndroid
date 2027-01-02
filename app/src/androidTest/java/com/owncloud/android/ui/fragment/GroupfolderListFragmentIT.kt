@@ -14,10 +14,10 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
-import com.nextcloud.android.lib.resources.groupfolders.Groupfolder
 import com.nextcloud.test.TestActivity
 import com.owncloud.android.AbstractIT
 import com.owncloud.android.R
+import com.owncloud.android.resources.groupfolders.GroupfolderData
 import com.owncloud.android.utils.ScreenshotTest
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -39,7 +39,7 @@ class GroupfolderListFragmentIT : AbstractIT() {
                 sut.setAdapter(null)
                 sut.setData(
                     mapOf(
-                        Pair("2", Groupfolder(2, "/subfolder/group"))
+                        "2" to GroupfolderData(2L, "/subfolder/group", MEGABYTE * 256, GIGABYTE)
                     )
                 )
             }
@@ -63,8 +63,8 @@ class GroupfolderListFragmentIT : AbstractIT() {
                 sut.setAdapter(null)
                 sut.setData(
                     mapOf(
-                        Pair("1", Groupfolder(1, "/test/")),
-                        Pair("2", Groupfolder(2, "/subfolder/group"))
+                        "1" to GroupfolderData(1L, "/test/", MEGABYTE * 694, GIGABYTE * 10),
+                        "2" to GroupfolderData(2L, "/subfolder/group", MEGABYTE * 512, 0L)
                     )
                 )
             }
@@ -105,5 +105,11 @@ class GroupfolderListFragmentIT : AbstractIT() {
                 assertFalse(swipeRefreshLayout.isRefreshing)
             }
         }
+    }
+
+    companion object {
+        private const val KILOBYTE = 1024L
+        private const val MEGABYTE = KILOBYTE * 1024
+        private const val GIGABYTE = MEGABYTE * 1024
     }
 }

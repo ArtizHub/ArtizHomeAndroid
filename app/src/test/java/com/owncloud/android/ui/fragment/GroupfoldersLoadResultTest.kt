@@ -6,8 +6,8 @@
  */
 package com.owncloud.android.ui.fragment
 
-import com.nextcloud.android.lib.resources.groupfolders.Groupfolder
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
+import com.owncloud.android.resources.groupfolders.GroupfolderData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,7 +16,7 @@ class GroupfoldersLoadResultTest {
 
     @Test
     fun `successful result with folders maps to success`() {
-        val folders = mapOf("1" to Groupfolder(1L, "team"))
+        val folders = mapOf("1" to GroupfolderData(1L, "team", 1024L, 2048L))
 
         val result = GroupfoldersLoadResult.from(successResult(folders))
 
@@ -33,14 +33,14 @@ class GroupfoldersLoadResultTest {
 
     @Test
     fun `failed result maps to error`() {
-        val result = RemoteOperationResult<Map<String, Groupfolder>>(RemoteOperationResult.ResultCode.UNKNOWN_ERROR)
+        val result = RemoteOperationResult<Map<String, GroupfolderData>>(RemoteOperationResult.ResultCode.UNKNOWN_ERROR)
 
         assertEquals(GroupfoldersLoadResult.Error, GroupfoldersLoadResult.from(result))
     }
 
     @Test
     fun `successful result without data maps to error`() {
-        val result = RemoteOperationResult<Map<String, Groupfolder>>(RemoteOperationResult.ResultCode.OK)
+        val result = RemoteOperationResult<Map<String, GroupfolderData>>(RemoteOperationResult.ResultCode.OK)
 
         assertEquals(GroupfoldersLoadResult.Error, GroupfoldersLoadResult.from(result))
     }
@@ -50,8 +50,10 @@ class GroupfoldersLoadResultTest {
         assertEquals(GroupfoldersLoadResult.Error, GroupfoldersLoadResult.from(null))
     }
 
-    private fun successResult(folders: Map<String, Groupfolder>): RemoteOperationResult<Map<String, Groupfolder>> =
-        RemoteOperationResult<Map<String, Groupfolder>>(RemoteOperationResult.ResultCode.OK).apply {
+    private fun successResult(
+        folders: Map<String, GroupfolderData>
+    ): RemoteOperationResult<Map<String, GroupfolderData>> =
+        RemoteOperationResult<Map<String, GroupfolderData>>(RemoteOperationResult.ResultCode.OK).apply {
             setResultData(folders)
         }
 }

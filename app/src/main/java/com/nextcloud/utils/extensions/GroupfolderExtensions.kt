@@ -6,8 +6,17 @@
  */
 package com.nextcloud.utils.extensions
 
-import com.nextcloud.android.lib.resources.groupfolders.Groupfolder
+import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation
+import com.owncloud.android.resources.groupfolders.GroupfolderData
+import com.owncloud.android.resources.groupfolders.GroupfolderQuota
 
-fun Groupfolder.normalizedPath(): String = normalizeGroupfolderPath(mountPoint)
+fun GroupfolderData.normalizedPath(): String = normalizeGroupfolderPath(mountPoint)
 
 fun normalizeGroupfolderPath(path: String): String = "/" + path.trim('/')
+
+fun GroupfolderData.quotaState(): GroupfolderQuota = when {
+    quota > 0 -> GroupfolderQuota.Limited(quota)
+    quota == 0L -> GroupfolderQuota.NoSpace
+    quota == GetUserInfoRemoteOperation.SPACE_UNLIMITED -> GroupfolderQuota.Unlimited
+    else -> GroupfolderQuota.Unknown
+}

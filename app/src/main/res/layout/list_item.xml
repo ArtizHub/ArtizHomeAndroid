@@ -209,6 +209,17 @@
 
         </LinearLayout>
 
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/groupfolder_quota_progress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/standard_quarter_padding"
+            android:indeterminate="false"
+            android:visibility="gone"
+            app:trackCornerRadius="2dp"
+            app:trackThickness="4dp"
+            tools:progress="50" />
+
         <ViewStub
             android:id="@+id/player_progress_indicator_stub"
             android:layout_width="match_parent"

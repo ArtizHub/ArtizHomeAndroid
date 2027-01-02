@@ -14,12 +14,12 @@ import android.os.Bundle
 import android.os.Handler
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.nextcloud.android.lib.resources.groupfolders.GetGroupfoldersRemoteOperation
-import com.nextcloud.android.lib.resources.groupfolders.Groupfolder
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.logger.Logger
 import com.nextcloud.utils.extensions.normalizeGroupfolderPath
 import com.owncloud.android.R
+import com.owncloud.android.resources.groupfolders.GetGroupfoldersWithQuotaRemoteOperation
+import com.owncloud.android.resources.groupfolders.GroupfolderData
 import com.owncloud.android.ui.EmptyRecyclerView
 import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.adapter.GroupFolderListAdapter
@@ -81,7 +81,7 @@ class GroupfolderListFragment :
 
             val result = withContext(Dispatchers.IO) {
                 GroupfoldersLoadResult.from(
-                    GetGroupfoldersRemoteOperation().executeNextcloudClient(user, context)
+                    GetGroupfoldersWithQuotaRemoteOperation().executeNextcloudClient(user, context)
                 )
             }
 
@@ -121,7 +121,7 @@ class GroupfolderListFragment :
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    fun setData(result: Map<String, Groupfolder>) {
+    fun setData(result: Map<String, GroupfolderData>) {
         groupFolderAdapter.setData(result)
         groupFolderAdapter.notifyDataSetChanged()
         setLoading(false)
